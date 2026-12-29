@@ -15,9 +15,10 @@ Pre-built binaries for **Windows (x64)** and **Android (ARM64, signed APK)** alo
 - **Cross-Platform Native Binaries**
   - **Windows Desktop:** Built with `btleplug` + `tokio`, includes **System Tray** quick actions and **global hotkeys** (`Ctrl+Alt+Up/Down` for Volume, `Ctrl+Alt+Right/Left` for Bass).
   - **Android (API 26+, tested on Android 15):** Built with `tauri-plugin-blec`, requests Android 12+ `BLUETOOTH_SCAN` (`neverForLocation`) and `BLUETOOTH_CONNECT` runtime permissions, stops active scanning before connect, and includes a **4-attempt GATT 133 retry loop** with exponential backoff.
-- **Virtual Rotary Dial:** Smooth angular dragging via Pointer Events (`setPointerCapture`, `touch-action: none`), mouse wheel, keyboard arrow keys, and accessible `−`/`+` step buttons with throttled BLE step dispatch. Switches cleanly between **Volume** and **Bass** modes.
-- **Full Speaker Control:** Playback transport (`Previous`, `Play / Pause`, `Next`), Input Switcher (`Bluetooth`, `AUX`, `USB`), **Bluetooth Pairing Mode (`0x8200`)**, and **Factory Reset (`0x8300`)** protected by a native `<dialog>` confirmation modal.
-- **Live Hex Diagnostic Console:** Real-time scrolling log of every `TX`, `RX`, and `SYSTEM` frame with decoded meanings, direction filters, Copy/Clear actions, and a raw hex command sender.
+- **Bounded 0–100 Volume & Bass Dial:** Tactile SVG arc dial with radial tick marks, flanking `−`/`+` fine-step buttons, pointer drag, mouse wheel, and keyboard arrow support. Tracks local `0–100` state per mode in `localStorage` and maps changes to smooth, throttled relative BLE step bursts (`0x8002`/`0x8003`, `0x8000`/`0x8001`).
+- **Dual Theme System (Windows & Android):** Live switcher persisted in `localStorage` between **Logitech Mode** (default matte graphite `#111214`, electric-blue accent, geometric sans-serif) and **Nothing Mode** (pure OLED black `#000000`, Nothing Red `#D71921`, monospace labels, radial tick indicators).
+- **Zero-Scroll Native Layout:** Single-screen consumer UI with Android status-bar/navigation-bar safe-area insets, icon-first playback controls (`Previous`, `Play / Pause`, `Next`), compact input switcher (`BT`, `AUX`, `USB`), and a custom minimalist rotary-dial app icon.
+- **Settings & Diagnostics Drawer:** Slide-over native `<dialog>` drawer housing theme selection, BLE scanner/connect actions, **Bluetooth Pairing Mode (`0x8200`)**, **Factory Reset (`0x8300`)** with confirmation modal, and the **Live Hex Diagnostic Console** (`TX`, `RX`, `SYSTEM` frames, filters, Copy/Clear, raw hex sender).
 - **Smart Discovery:** Matches the Z407 by GATT Service UUID (`0xFDC2`), manufacturer ID (`0x01DA`), or advertised name — essential because Z407 hardware often advertises `name=None` over BLE.
 
 ---

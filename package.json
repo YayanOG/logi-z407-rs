@@ -1,7 +1,7 @@
 {
   "name": "logi-z407-rs",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "description": "Open-source Rust + Tauri v2 BLE controller for Logitech Z407 speakers (Windows & Android)",
   "license": "MIT",
   "author": "YayanOG",

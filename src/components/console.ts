@@ -19,15 +19,15 @@ export class DiagnosticConsole {
 
   constructor(options: ConsoleOptions) {
     this.element = document.createElement("section");
-    this.element.className = "panel console-panel";
+    this.element.className = "drawer-section console-panel";
     this.element.setAttribute("aria-label", "Diagnostic hex console");
 
     const header = document.createElement("div");
     header.className = "console-header";
 
     const title = document.createElement("h2");
-    title.className = "section-title";
-    title.textContent = "Diagnostic Console";
+    title.className = "drawer-label";
+    title.textContent = "TX / RX Console";
 
     const actions = document.createElement("div");
     actions.className = "console-actions";
@@ -109,14 +109,14 @@ export class DiagnosticConsole {
     this.rawInput = document.createElement("input");
     this.rawInput.type = "text";
     this.rawInput.className = "raw-input";
-    this.rawInput.placeholder = "Send hex (e.g. 84 05, 80 02, 82 00)";
+    this.rawInput.placeholder = "Hex (e.g. 84 05, 80 02)";
     this.rawInput.setAttribute("aria-label", "Raw hex command");
     this.rawInput.autocomplete = "off";
     this.rawInput.spellcheck = false;
 
     const sendBtn = document.createElement("button");
     sendBtn.type = "submit";
-    sendBtn.className = "btn btn-secondary";
+    sendBtn.className = "btn";
     sendBtn.textContent = "Send";
 
     form.append(this.rawInput, sendBtn);
@@ -144,7 +144,10 @@ export class DiagnosticConsole {
         : this.frames.filter((f) => f.direction === this.filter);
 
     if (visible.length === 0) {
-      this.list.innerHTML = `<div class="console-empty">No diagnostic frames yet. Connect to a Z407 to inspect TX/RX hex traffic.</div>`;
+      const empty = document.createElement("div");
+      empty.className = "console-empty";
+      empty.textContent = "No frames yet. Connect to inspect BLE traffic.";
+      this.list.replaceChildren(empty);
       return;
     }
 
