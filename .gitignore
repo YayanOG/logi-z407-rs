@@ -1,0 +1,32 @@
+# Rust & Cargo
+/target/
+**/target/
+
+# Graphify local knowledge graph
+graphify-out/
+
+# Node & Frontend build
+node_modules/
+dist/
+.vite/
+
+# Android / Gradle build outputs
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/build/
+src-tauri/gen/android/local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Windows / IDE / OS
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+*.swp
+*.swo
+.env
+.env.*

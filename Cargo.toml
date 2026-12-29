@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/z407-core",
+    "crates/z407-probe",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["YayanOG"]
+repository = "https://github.com/YayanOG/logi-z407-rs"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "macros"] }
+btleplug = "0.11"
+z407-core = { path = "crates/z407-core" }

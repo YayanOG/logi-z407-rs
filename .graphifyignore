@@ -1,0 +1,15 @@
+node_modules/
+target/
+dist/
+build/
+.venv/
+coverage/
+src-tauri/gen/
+*.png
+*.ico
+*.icns
+*.apk
+*.exe
+*.aab
+*.keystore
+*.jks
