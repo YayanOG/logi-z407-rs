@@ -4,6 +4,10 @@ Open-source **Rust + Tauri v2** controller for **Logitech Z407** Bluetooth speak
 
 Licensed under the [MIT License](LICENSE) — Copyright © 2026 **YayanOG**.
 
+## Download
+
+Pre-built binaries for **Windows (x64)** and **Android (ARM64, signed APK)** along with `SHA256SUMS.txt` are available on the [Releases page](https://github.com/YayanOG/logi-z407-rs/releases/latest).
+
 ---
 
 ## Features
