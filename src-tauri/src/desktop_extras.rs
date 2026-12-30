@@ -68,7 +68,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("Logi Z407 Control")
+        .tooltip("Z407 Remote")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "toggle" => toggle_main_window(app),
             "release_slot" => {

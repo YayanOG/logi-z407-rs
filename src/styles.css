@@ -11,6 +11,30 @@
 }
 
 @font-face {
+  font-family: "DM Sans";
+  src: url("./assets/fonts/dm-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("./assets/fonts/dm-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("./assets/fonts/dm-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Inter";
   src: url("./assets/fonts/inter-latin.woff2") format("woff2");
   font-weight: 100 900;
@@ -35,44 +59,11 @@
 }
 
 /* ==========================================================================
-   Dual Design Systems — Logitech G HUB / Options+ & Nothing OS / X
+   Dual Design Systems — Dot Matrix (Default) & Graphite Pro
    ========================================================================== */
 
 :root,
-[data-theme="logitech"] {
-  color-scheme: dark;
-  --bg: #0e1012;
-  --surface: #16181d;
-  --surface-hover: #1f2229;
-  --surface-active: #1f2229;
-  --border: #2b2f3a;
-  --border-strong: #3a4050;
-  --text: #f3f5f8;
-  --text-muted: #8b93a4;
-  --accent: #00b8fc;
-  --accent-fg: #05131a;
-  --accent-soft: rgba(0, 184, 252, 0.14);
-  --danger: #e5484d;
-  --danger-bg: rgba(229, 72, 77, 0.12);
-  --danger-border: rgba(229, 72, 77, 0.42);
-  --backdrop: rgba(0, 0, 0, 0.65);
-
-  --font-display: "Inter", system-ui, -apple-system, sans-serif;
-  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --wordmark-tracking: -0.02em;
-  --label-tracking: 0.08em;
-  --radius-badge: 6px;
-  --radius-bar: 8px;
-  --radius-bar-inner: 6px;
-  --radius-btn: 8px;
-  --radius-btn-primary: 10px;
-  --radius-control: 8px;
-  --radius-dialog: 10px;
-}
-
-[data-theme="nothing"] {
+[data-theme="dot"] {
   color-scheme: dark;
   --bg: #000000;
   --surface: #121214;
@@ -103,6 +94,42 @@
   --radius-btn-primary: 50%;
   --radius-control: 999px;
   --radius-dialog: 16px;
+}
+
+[data-theme="pro"] {
+  color-scheme: dark;
+  --bg: #181a1b;
+  --surface: #222426;
+  --control: #2a2d31;
+  --surface-hover: #32363b;
+  --surface-active: #2a2d31;
+  --border: #35393c;
+  --border-strong: #43484c;
+  --text: #ffffff;
+  --text-secondary: #b9bdc1;
+  --text-muted: #6b6e71;
+  --accent: #00b8fc;
+  --accent-fg: #181a1b;
+  --accent-soft: rgba(0, 184, 252, 0.14);
+  --status-ok: #00e676;
+  --danger: #e5484d;
+  --danger-bg: rgba(229, 72, 77, 0.12);
+  --danger-border: rgba(229, 72, 77, 0.42);
+  --backdrop: rgba(0, 0, 0, 0.72);
+
+  --font-display: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --wordmark-tracking: -0.02em;
+  --label-tracking: 0.06em;
+  --radius-badge: 8px;
+  --radius-bar: 10px;
+  --radius-bar-inner: 7px;
+  --radius-btn: 12px;
+  --radius-btn-primary: 12px;
+  --radius-control: 10px;
+  --radius-dialog: 14px;
 }
 
 *,
@@ -163,15 +190,15 @@ body {
 .wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: var(--wordmark-tracking);
   line-height: 1;
   color: var(--text);
 }
 
-[data-theme="nothing"] .wordmark {
-  font-size: 1.5rem;
+[data-theme="pro"] .wordmark {
+  font-size: 1.35rem;
 }
 
 .header-actions {
@@ -221,9 +248,18 @@ body {
   background: var(--accent);
 }
 
+[data-theme="pro"] .status-pill.is-ready .status-dot {
+  background: var(--status-ok);
+}
+
 .status-pill.is-standby .status-dot {
   background: var(--text-muted);
   border: 1.5px solid var(--text);
+}
+
+[data-theme="pro"] .status-pill.is-standby .status-dot {
+  background: var(--text-muted);
+  border: none;
 }
 
 .status-pill.is-busy .status-dot {
@@ -261,8 +297,15 @@ body {
   border-color: var(--border-strong);
 }
 
-[data-theme="logitech"] .theme-toggle {
-  color: var(--accent);
+[data-theme="pro"] .theme-toggle {
+  color: var(--text-secondary);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="pro"] .theme-toggle:hover {
+  color: var(--text);
+  background: var(--control);
   border-color: var(--border-strong);
 }
 
@@ -351,7 +394,14 @@ body {
   min-width: 204px;
 }
 
+[data-theme="pro"] .mode-pill {
+  padding: 4px;
+  gap: 4px;
+  min-width: 216px;
+}
+
 .mode-pill-btn {
+  position: relative;
   height: 34px;
   padding: 0 18px;
   border: 1px solid transparent;
@@ -371,15 +421,34 @@ body {
   color: var(--text);
 }
 
-[data-theme="logitech"] .mode-pill-btn.active {
-  background: var(--surface-active);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-[data-theme="nothing"] .mode-pill-btn.active {
+[data-theme="dot"] .mode-pill-btn.active {
   background: var(--text);
   color: #000000;
+}
+
+[data-theme="pro"] .mode-pill-btn {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+[data-theme="pro"] .mode-pill-btn.active {
+  background: var(--control);
+  color: var(--text);
+  border-color: transparent;
+}
+
+[data-theme="pro"] .mode-pill-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .dial-stage {
@@ -421,6 +490,21 @@ body {
   border-color: var(--border-strong);
 }
 
+[data-theme="pro"] .step-btn {
+  background: var(--control);
+  border-color: var(--border);
+  color: var(--text-secondary);
+  border-radius: 10px;
+}
+
+[data-theme="pro"] .step-btn:hover,
+[data-theme="pro"] .step-btn.is-pressed,
+[data-theme="pro"] .step-btn:active {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
 .dial-surface {
   position: relative;
   width: min(252px, 64vw, 37dvh);
@@ -447,63 +531,69 @@ body {
   display: block;
 }
 
-/* Toggle authentic dual dial geometry via CSS */
-[data-theme="nothing"] .dial-face-logitech {
+/* Toggle dual dial geometry via CSS */
+[data-theme="dot"] .dial-face-pro {
   display: none;
 }
 
-[data-theme="logitech"] .dial-face-nothing {
+[data-theme="pro"] .dial-face-dot {
   display: none;
 }
 
-/* Nothing OS face */
-.nothing-ring-guide {
+/* Dot Matrix dial face */
+.dot-ring-guide {
   fill: none;
   stroke: #1a1a1c;
   stroke-width: 1;
 }
 
-.nothing-dot-tick {
+.dot-matrix-tick {
   fill: #2a2a2e;
 }
 
-.nothing-dot-tick.is-anchor {
+.dot-matrix-tick.is-anchor {
   fill: #8a8a8e;
 }
 
-.nothing-disc {
+.dot-disc {
   fill: #121214;
   stroke: #2a2a2e;
   stroke-width: 1.25;
 }
 
-/* Logitech Z407 puck face */
-.logi-hash-tick {
-  stroke: #2b2f3a;
-  stroke-width: 1.5;
-  stroke-linecap: butt;
+/* Graphite Pro sculpted matte hardware dial face */
+.pro-bezel {
+  fill: #222426;
+  stroke: #35393c;
+  stroke-width: 1;
 }
 
-.logi-hash-tick.is-major {
-  stroke: #50586a;
-  stroke-width: 2;
+.pro-hash-tick {
+  stroke: #35393c;
+  stroke-width: 1.25;
+  stroke-linecap: round;
 }
 
-.logi-base-track {
+.pro-hash-tick.is-major {
+  stroke: #52575c;
+  stroke-width: 1.75;
+}
+
+.pro-base-track {
   fill: none;
-  stroke: #1f2229;
+  stroke: #1c1e20;
   stroke-width: 3;
 }
 
-.logi-puck {
-  fill: #16181d;
-  stroke: #2b2f3a;
-  stroke-width: 1.5;
+.pro-puck {
+  fill: #181a1b;
+  stroke: #35393c;
+  stroke-width: 1.25;
 }
 
-.logi-machined-ring {
+.pro-machined-ring {
   fill: none;
-  stroke: #242833;
+  stroke: #2a2d31;
   stroke-width: 1;
 }
 
@@ -511,19 +601,10 @@ body {
 .dial-pulse-arc {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 3.5;
-  opacity: 0;
-  transition: opacity 0.42s ease-out;
-}
-
-[data-theme="nothing"] .dial-pulse-arc {
   stroke-width: 3;
   stroke-linecap: round;
-}
-
-[data-theme="logitech"] .dial-pulse-arc {
-  stroke-width: 3.5;
-  stroke-linecap: butt;
+  opacity: 0;
+  transition: opacity 0.42s ease-out;
 }
 
 .dial-pulse-arc.is-active {
@@ -538,15 +619,11 @@ body {
 }
 
 .dial-rotor-dot {
-  fill: var(--text-muted);
-}
-
-[data-theme="logitech"] .dial-rotor-dot {
-  fill: var(--accent);
-}
-
-[data-theme="nothing"] .dial-rotor-dot {
   fill: var(--text);
+}
+
+[data-theme="pro"] .dial-rotor-dot {
+  fill: var(--accent);
 }
 
 /* Honest center readout */
@@ -581,23 +658,26 @@ body {
   color: var(--text);
 }
 
-.label-nothing {
-  display: none;
+.label-dot {
+  display: block;
   font-size: 2.35rem;
   letter-spacing: 0.08em;
 }
 
-.label-logi {
-  font-size: 1.55rem;
-  letter-spacing: 0.06em;
-}
-
-[data-theme="nothing"] .label-nothing {
-  display: block;
-}
-
-[data-theme="nothing"] .label-logi {
+.label-pro {
   display: none;
+  font-size: 2.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+[data-theme="pro"] .label-dot {
+  display: none;
+}
+
+[data-theme="pro"] .label-pro {
+  display: block;
 }
 
 .dial-cue {
@@ -621,7 +701,7 @@ body {
   transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-[data-theme="logitech"] .dial-burst {
+[data-theme="pro"] .dial-burst {
   color: var(--accent);
 }
 
@@ -674,6 +754,18 @@ body {
   transform: scale(0.94);
 }
 
+[data-theme="pro"] .transport-btn {
+  background: var(--control);
+  border-color: var(--border);
+  color: var(--text);
+  border-radius: 12px;
+}
+
+[data-theme="pro"] .transport-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
 .transport-primary {
   width: 68px;
   height: 68px;
@@ -688,14 +780,20 @@ body {
   opacity: 0.92;
 }
 
-[data-theme="logitech"] .transport-primary {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: var(--accent);
+[data-theme="pro"] .transport-primary {
+  background: #ffffff;
+  color: #181a1b;
+  border-color: #ffffff;
+  border-radius: 12px;
+}
+
+[data-theme="pro"] .transport-primary:hover {
+  background: #ebedf0;
+  opacity: 1;
 }
 
 /* ==========================================================================
-   Row 5: Audio Input Switcher
+   Row 5: Audio Input Switcher / Unified Console Dock
    ========================================================================== */
 
 .input-switcher {
@@ -708,7 +806,16 @@ body {
   border: 1px solid var(--border);
 }
 
+[data-theme="pro"] .input-switcher {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 5px;
+  gap: 6px;
+}
+
 .input-btn {
+  position: relative;
   height: 44px;
   border: 1px solid transparent;
   border-radius: var(--radius-bar-inner);
@@ -730,15 +837,35 @@ body {
   color: var(--text);
 }
 
-[data-theme="logitech"] .input-btn.active {
-  background: var(--surface-active);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-[data-theme="nothing"] .input-btn.active {
+[data-theme="dot"] .input-btn.active {
   background: var(--text);
   color: #000000;
+}
+
+[data-theme="pro"] .input-btn {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-radius: 8px;
+}
+
+[data-theme="pro"] .input-btn.active {
+  background: var(--control);
+  color: var(--text);
+  border-color: transparent;
+}
+
+[data-theme="pro"] .input-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 /* ==========================================================================
@@ -783,6 +910,10 @@ dialog.settings-drawer::backdrop {
   overflow-y: auto;
 }
 
+[data-theme="pro"] .drawer-sheet {
+  gap: 14px;
+}
+
 .drawer-header {
   display: flex;
   align-items: center;
@@ -807,6 +938,13 @@ dialog.settings-drawer::backdrop {
   gap: 10px;
 }
 
+[data-theme="pro"] .drawer-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
 .drawer-label {
   margin: 0;
   font-family: var(--font-mono);
@@ -827,7 +965,14 @@ dialog.settings-drawer::backdrop {
   border: 1px solid var(--border);
 }
 
+[data-theme="pro"] .drawer-segmented {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
 .drawer-seg-btn {
+  position: relative;
   height: 36px;
   border: 1px solid transparent;
   border-radius: var(--radius-bar-inner);
@@ -841,15 +986,36 @@ dialog.settings-drawer::backdrop {
   cursor: pointer;
 }
 
-[data-theme="logitech"] .drawer-seg-btn.active {
-  background: var(--surface-active);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-[data-theme="nothing"] .drawer-seg-btn.active {
+[data-theme="dot"] .drawer-seg-btn.active {
   background: var(--text);
   color: #000000;
+}
+
+[data-theme="pro"] .drawer-seg-btn {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+[data-theme="pro"] .drawer-seg-btn.active {
+  background: var(--control);
+  color: var(--text);
+  border-color: transparent;
+}
+
+[data-theme="pro"] .drawer-seg-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 /* Multi-Device Handoff Switch Row */
@@ -864,6 +1030,12 @@ dialog.settings-drawer::backdrop {
   border: 1px solid var(--border);
   cursor: pointer;
   user-select: none;
+}
+
+[data-theme="pro"] .switch-row {
+  background: var(--bg);
+  border-color: var(--border);
+  border-radius: 10px;
 }
 
 .switch-copy {
@@ -902,8 +1074,9 @@ dialog.settings-drawer::backdrop {
   flex-shrink: 0;
 }
 
-[data-theme="logitech"] .switch-track {
-  border-radius: 6px;
+[data-theme="pro"] .switch-track {
+  background: var(--control);
+  border-color: var(--border);
 }
 
 .switch-track::after {
@@ -918,12 +1091,13 @@ dialog.settings-drawer::backdrop {
   transition: transform 0.16s ease, background 0.16s ease;
 }
 
-[data-theme="logitech"] .switch-track::after {
-  border-radius: 4px;
-}
-
 .switch-input:checked + .switch-track {
   background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+[data-theme="pro"] .switch-input:checked + .switch-track {
+  background: rgba(0, 184, 252, 0.22);
   border-color: var(--accent);
 }
 
@@ -971,6 +1145,17 @@ dialog.settings-drawer::backdrop {
   cursor: not-allowed;
 }
 
+[data-theme="pro"] .btn {
+  background: var(--control);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme="pro"] .btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
 .btn-accent {
   background: var(--text);
   border-color: var(--text);
@@ -982,10 +1167,15 @@ dialog.settings-drawer::backdrop {
   opacity: 0.92;
 }
 
-[data-theme="logitech"] .btn-accent {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+[data-theme="pro"] .btn-accent {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #181a1b;
+}
+
+[data-theme="pro"] .btn-accent:hover:not(:disabled) {
+  background: #ebedf0;
+  opacity: 1;
 }
 
 .btn-danger {
@@ -997,6 +1187,12 @@ dialog.settings-drawer::backdrop {
 .btn-danger:hover:not(:disabled) {
   background: var(--danger-bg);
   border-color: var(--danger);
+}
+
+[data-theme="pro"] .btn-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
 }
 
 .device-list {
@@ -1038,6 +1234,14 @@ dialog.settings-drawer::backdrop {
 .advanced-accordion {
   border-top: 1px solid var(--border);
   padding-top: 12px;
+}
+
+[data-theme="pro"] .advanced-accordion {
+  border-top: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
 }
 
 .advanced-summary {
@@ -1127,6 +1331,11 @@ dialog.settings-drawer::backdrop {
   cursor: pointer;
 }
 
+[data-theme="pro"] .console-select,
+[data-theme="pro"] .mini-btn {
+  background: var(--control);
+}
+
 .console-log {
   height: 156px;
   overflow-y: auto;
@@ -1139,6 +1348,10 @@ dialog.settings-drawer::backdrop {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+[data-theme="pro"] .console-log {
+  background: var(--bg);
 }
 
 .console-empty {
@@ -1204,14 +1417,28 @@ dialog.settings-drawer::backdrop {
   font-size: 0.76rem;
 }
 
+[data-theme="pro"] .raw-input {
+  background: var(--bg);
+}
+
 .drawer-footer {
   margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-family: var(--font-mono);
   font-size: 0.64rem;
   color: var(--text-muted);
   text-align: center;
+}
+
+.drawer-footer-legal {
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  line-height: 1.35;
+  color: var(--text-muted);
 }
 
 /* ==========================================================================

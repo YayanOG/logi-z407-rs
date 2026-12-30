@@ -59,5 +59,5 @@ pub fn run() {
             ble::notify_background,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Logi Z407 Control");
+        .expect("error while running Z407 Remote");
 }

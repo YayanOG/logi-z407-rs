@@ -11,16 +11,24 @@ import type {
   Z407Command,
 } from "./types";
 
-type ThemeMode = "logitech" | "nothing";
+type ThemeMode = "dot" | "pro";
 const THEME_STORAGE_KEY = "z407.theme";
 const AUTO_RELEASE_STORAGE_KEY = "z407.autoRelease";
 
 function loadTheme(): ThemeMode {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === "nothing" ? "nothing" : "logitech";
+    if (saved === "nothing") {
+      saveTheme("dot");
+      return "dot";
+    }
+    if (saved === "logitech") {
+      saveTheme("pro");
+      return "pro";
+    }
+    return saved === "pro" ? "pro" : "dot";
   } catch {
-    return "logitech";
+    return "dot";
   }
 }
 
@@ -124,27 +132,29 @@ headerActions.append(statusPill, themeToggleBtn, settingsBtn);
 header.append(wordmark, headerActions);
 
 // Theme sync helpers (header toggle + drawer segmented control)
-const themeNothingBtn = document.createElement("button");
-const themeLogiBtn = document.createElement("button");
+const themeDotBtn = document.createElement("button");
+const themeProBtn = document.createElement("button");
 
 function applyTheme(theme: ThemeMode): void {
   currentTheme = theme;
   document.documentElement.dataset.theme = theme;
   saveTheme(theme);
 
-  themeToggleBtn.textContent = theme === "nothing" ? "NTHG" : "LOGI";
+  themeToggleBtn.textContent = theme === "dot" ? "DOT" : "PRO";
   themeToggleBtn.title =
-    theme === "nothing" ? "Switch to Logitech theme" : "Switch to Nothing theme";
+    theme === "dot"
+      ? "Switch to Graphite Pro theme"
+      : "Switch to Dot Matrix theme";
 
-  const isNothing = theme === "nothing";
-  themeNothingBtn.classList.toggle("active", isNothing);
-  themeNothingBtn.setAttribute("aria-pressed", String(isNothing));
-  themeLogiBtn.classList.toggle("active", !isNothing);
-  themeLogiBtn.setAttribute("aria-pressed", String(!isNothing));
+  const isDot = theme === "dot";
+  themeDotBtn.classList.toggle("active", isDot);
+  themeDotBtn.setAttribute("aria-pressed", String(isDot));
+  themeProBtn.classList.toggle("active", !isDot);
+  themeProBtn.setAttribute("aria-pressed", String(!isDot));
 }
 
 themeToggleBtn.addEventListener("click", () => {
-  applyTheme(currentTheme === "logitech" ? "nothing" : "logitech");
+  applyTheme(currentTheme === "dot" ? "pro" : "dot");
 });
 
 statusPill.addEventListener("click", async () => {
@@ -317,17 +327,17 @@ themeLabel.textContent = "Appearance";
 const themeSeg = document.createElement("div");
 themeSeg.className = "drawer-segmented";
 
-themeNothingBtn.type = "button";
-themeNothingBtn.className = "drawer-seg-btn";
-themeNothingBtn.textContent = "Nothing";
-themeNothingBtn.addEventListener("click", () => applyTheme("nothing"));
+themeDotBtn.type = "button";
+themeDotBtn.className = "drawer-seg-btn";
+themeDotBtn.textContent = "Dot Matrix";
+themeDotBtn.addEventListener("click", () => applyTheme("dot"));
 
-themeLogiBtn.type = "button";
-themeLogiBtn.className = "drawer-seg-btn";
-themeLogiBtn.textContent = "Logitech";
-themeLogiBtn.addEventListener("click", () => applyTheme("logitech"));
+themeProBtn.type = "button";
+themeProBtn.className = "drawer-seg-btn";
+themeProBtn.textContent = "Graphite Pro";
+themeProBtn.addEventListener("click", () => applyTheme("pro"));
 
-themeSeg.append(themeNothingBtn, themeLogiBtn);
+themeSeg.append(themeDotBtn, themeProBtn);
 themeSection.append(themeLabel, themeSeg);
 
 // 2. Multi-Device Handoff
@@ -468,7 +478,17 @@ advancedDetails.append(advancedSummary, advancedBody);
 // Footer
 const drawerFooter = document.createElement("footer");
 drawerFooter.className = "drawer-footer";
-drawerFooter.textContent = "Logi Z407 Control v1.2.0 • MIT License • YayanOG";
+
+const drawerFooterMeta = document.createElement("div");
+drawerFooterMeta.className = "drawer-footer-meta";
+drawerFooterMeta.textContent = "Z407 Remote v1.3.0 • MIT License • YayanOG";
+
+const drawerFooterLegal = document.createElement("div");
+drawerFooterLegal.className = "drawer-footer-legal";
+drawerFooterLegal.textContent =
+  "Independent open-source remote for Z407 speakers. Not affiliated with or endorsed by any hardware or OS brand.";
+
+drawerFooter.append(drawerFooterMeta, drawerFooterLegal);
 
 drawerSheet.append(
   drawerHeader,
@@ -527,7 +547,7 @@ dlgTitle.id = "reset-dialog-title";
 dlgTitle.textContent = "Confirm Factory Reset";
 const dlgBody = document.createElement("p");
 dlgBody.textContent =
-  "This sends 0x8300 to the Logitech Z407, erasing all stored Bluetooth pairings and restoring default audio levels.";
+  "This sends 0x8300 to the Z407 speaker, erasing all stored Bluetooth pairings and restoring default audio levels.";
 const dlgActions = document.createElement("div");
 dlgActions.className = "dialog-actions";
 

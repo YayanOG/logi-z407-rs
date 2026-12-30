@@ -1,6 +1,6 @@
 [package]
 name = "logi-z407-rs"
-description = "Cross-platform Logitech Z407 BLE controller for Windows and Android"
+description = "Cross-platform Z407 BLE remote controller for Windows and Android"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

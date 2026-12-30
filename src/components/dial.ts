@@ -72,8 +72,8 @@ export class TactileDial {
   private readonly pulseUpArc: SVGPathElement;
   private readonly pulseDownArc: SVGPathElement;
   private readonly rotorGroup: SVGGElement;
-  private readonly restingLabelNothing: HTMLElement;
-  private readonly restingLabelLogi: HTMLElement;
+  private readonly restingLabelDot: HTMLElement;
+  private readonly restingLabelPro: HTMLElement;
   private readonly restingCue: HTMLElement;
   private readonly burstEl: HTMLElement;
   private readonly options: DialOptions;
@@ -130,10 +130,10 @@ export class TactileDial {
     svg.setAttribute("class", "dial-svg");
     svg.setAttribute("aria-hidden", "true");
 
-    // Defs: subtle dot-grid pattern for Nothing dial face
+    // Defs: subtle dot-grid pattern for Dot Matrix dial face
     const defs = document.createElementNS(SVG_NS, "defs");
     const dotPattern = document.createElementNS(SVG_NS, "pattern");
-    dotPattern.setAttribute("id", "z407-nothing-dot-grid");
+    dotPattern.setAttribute("id", "z407-dot-matrix-grid");
     dotPattern.setAttribute("width", "10");
     dotPattern.setAttribute("height", "10");
     dotPattern.setAttribute("patternUnits", "userSpaceOnUse");
@@ -145,86 +145,92 @@ export class TactileDial {
     dotPattern.append(patternDot);
     defs.append(dotPattern);
 
-    // --- Face A: Nothing OS (flat #121214 disc + dot-grid + 24 circular dot-matrix ticks) ---
-    const nothingFace = document.createElementNS(SVG_NS, "g");
-    nothingFace.setAttribute("class", "dial-face-nothing");
+    // --- Face A: Dot Matrix (flat #121214 disc + dot-grid + 24 circular dot-matrix ticks) ---
+    const dotFace = document.createElementNS(SVG_NS, "g");
+    dotFace.setAttribute("class", "dial-face-dot");
 
-    const nothingOuterRing = document.createElementNS(SVG_NS, "circle");
-    nothingOuterRing.setAttribute("cx", String(DIAL_CX));
-    nothingOuterRing.setAttribute("cy", String(DIAL_CY));
-    nothingOuterRing.setAttribute("r", "106");
-    nothingOuterRing.setAttribute("class", "nothing-ring-guide");
+    const dotOuterRing = document.createElementNS(SVG_NS, "circle");
+    dotOuterRing.setAttribute("cx", String(DIAL_CX));
+    dotOuterRing.setAttribute("cy", String(DIAL_CY));
+    dotOuterRing.setAttribute("r", "106");
+    dotOuterRing.setAttribute("class", "dot-ring-guide");
 
-    const nothingDots = document.createElementNS(SVG_NS, "g");
-    const nothingTickCount = 24;
-    const nothingStart = -150;
-    const nothingSweep = 300;
-    for (let i = 0; i < nothingTickCount; i++) {
-      const ratio = i / (nothingTickCount - 1);
-      const angle = nothingStart + ratio * nothingSweep;
+    const dotTicks = document.createElementNS(SVG_NS, "g");
+    const dotTickCount = 24;
+    const dotStart = -150;
+    const dotSweep = 300;
+    for (let i = 0; i < dotTickCount; i++) {
+      const ratio = i / (dotTickCount - 1);
+      const angle = dotStart + ratio * dotSweep;
       const p = polarToCartesian(DIAL_CX, DIAL_CY, 108, angle);
       const dot = document.createElementNS(SVG_NS, "circle");
       dot.setAttribute("cx", p.x.toFixed(2));
       dot.setAttribute("cy", p.y.toFixed(2));
-      const isAnchor = i === 0 || i === nothingTickCount - 1 || i === 11 || i === 12;
+      const isAnchor = i === 0 || i === dotTickCount - 1 || i === 11 || i === 12;
       dot.setAttribute("r", isAnchor ? "2.4" : "1.7");
-      dot.setAttribute("class", isAnchor ? "nothing-dot-tick is-anchor" : "nothing-dot-tick");
-      nothingDots.append(dot);
+      dot.setAttribute("class", isAnchor ? "dot-matrix-tick is-anchor" : "dot-matrix-tick");
+      dotTicks.append(dot);
     }
 
-    const nothingDisc = document.createElementNS(SVG_NS, "circle");
-    nothingDisc.setAttribute("cx", String(DIAL_CX));
-    nothingDisc.setAttribute("cy", String(DIAL_CY));
-    nothingDisc.setAttribute("r", "78");
-    nothingDisc.setAttribute("class", "nothing-disc");
+    const dotDisc = document.createElementNS(SVG_NS, "circle");
+    dotDisc.setAttribute("cx", String(DIAL_CX));
+    dotDisc.setAttribute("cy", String(DIAL_CY));
+    dotDisc.setAttribute("r", "78");
+    dotDisc.setAttribute("class", "dot-disc");
 
-    const nothingGridOverlay = document.createElementNS(SVG_NS, "circle");
-    nothingGridOverlay.setAttribute("cx", String(DIAL_CX));
-    nothingGridOverlay.setAttribute("cy", String(DIAL_CY));
-    nothingGridOverlay.setAttribute("r", "74");
-    nothingGridOverlay.setAttribute("fill", "url(#z407-nothing-dot-grid)");
+    const dotGridOverlay = document.createElementNS(SVG_NS, "circle");
+    dotGridOverlay.setAttribute("cx", String(DIAL_CX));
+    dotGridOverlay.setAttribute("cy", String(DIAL_CY));
+    dotGridOverlay.setAttribute("r", "74");
+    dotGridOverlay.setAttribute("fill", "url(#z407-dot-matrix-grid)");
 
-    nothingFace.append(nothingOuterRing, nothingDots, nothingDisc, nothingGridOverlay);
+    dotFace.append(dotOuterRing, dotTicks, dotDisc, dotGridOverlay);
 
-    // --- Face B: Logitech Z407 puck (matte graphite #16181D + machined inner ring + 36 knurled hash ticks) ---
-    const logiFace = document.createElementNS(SVG_NS, "g");
-    logiFace.setAttribute("class", "dial-face-logitech");
+    // --- Face B: Graphite Pro (sculpted matte bezel + neutral radial ticks + charcoal puck) ---
+    const proFace = document.createElementNS(SVG_NS, "g");
+    proFace.setAttribute("class", "dial-face-pro");
 
-    const logiTicks = document.createElementNS(SVG_NS, "g");
-    const logiTickCount = 36;
-    for (let i = 0; i < logiTickCount; i++) {
-      const angle = (i / logiTickCount) * 360;
+    const proBezel = document.createElementNS(SVG_NS, "circle");
+    proBezel.setAttribute("cx", String(DIAL_CX));
+    proBezel.setAttribute("cy", String(DIAL_CY));
+    proBezel.setAttribute("r", "113");
+    proBezel.setAttribute("class", "pro-bezel");
+
+    const proTicks = document.createElementNS(SVG_NS, "g");
+    const proTickCount = 36;
+    for (let i = 0; i < proTickCount; i++) {
+      const angle = (i / proTickCount) * 360;
       const isMajor = i % 9 === 0;
-      const p1 = polarToCartesian(DIAL_CX, DIAL_CY, isMajor ? 102 : 105, angle);
-      const p2 = polarToCartesian(DIAL_CX, DIAL_CY, 113, angle);
+      const p1 = polarToCartesian(DIAL_CX, DIAL_CY, isMajor ? 101 : 104, angle);
+      const p2 = polarToCartesian(DIAL_CX, DIAL_CY, 109, angle);
       const tick = document.createElementNS(SVG_NS, "line");
       tick.setAttribute("x1", p1.x.toFixed(2));
       tick.setAttribute("y1", p1.y.toFixed(2));
       tick.setAttribute("x2", p2.x.toFixed(2));
       tick.setAttribute("y2", p2.y.toFixed(2));
-      tick.setAttribute("class", isMajor ? "logi-hash-tick is-major" : "logi-hash-tick");
-      logiTicks.append(tick);
+      tick.setAttribute("class", isMajor ? "pro-hash-tick is-major" : "pro-hash-tick");
+      proTicks.append(tick);
     }
 
-    const logiBaseTrack = document.createElementNS(SVG_NS, "circle");
-    logiBaseTrack.setAttribute("cx", String(DIAL_CX));
-    logiBaseTrack.setAttribute("cy", String(DIAL_CY));
-    logiBaseTrack.setAttribute("r", "94");
-    logiBaseTrack.setAttribute("class", "logi-base-track");
+    const proBaseTrack = document.createElementNS(SVG_NS, "circle");
+    proBaseTrack.setAttribute("cx", String(DIAL_CX));
+    proBaseTrack.setAttribute("cy", String(DIAL_CY));
+    proBaseTrack.setAttribute("r", "93");
+    proBaseTrack.setAttribute("class", "pro-base-track");
 
-    const logiPuck = document.createElementNS(SVG_NS, "circle");
-    logiPuck.setAttribute("cx", String(DIAL_CX));
-    logiPuck.setAttribute("cy", String(DIAL_CY));
-    logiPuck.setAttribute("r", "78");
-    logiPuck.setAttribute("class", "logi-puck");
+    const proPuck = document.createElementNS(SVG_NS, "circle");
+    proPuck.setAttribute("cx", String(DIAL_CX));
+    proPuck.setAttribute("cy", String(DIAL_CY));
+    proPuck.setAttribute("r", "78");
+    proPuck.setAttribute("class", "pro-puck");
 
-    const logiMachinedRing = document.createElementNS(SVG_NS, "circle");
-    logiMachinedRing.setAttribute("cx", String(DIAL_CX));
-    logiMachinedRing.setAttribute("cy", String(DIAL_CY));
-    logiMachinedRing.setAttribute("r", "64");
-    logiMachinedRing.setAttribute("class", "logi-machined-ring");
+    const proMachinedRing = document.createElementNS(SVG_NS, "circle");
+    proMachinedRing.setAttribute("cx", String(DIAL_CX));
+    proMachinedRing.setAttribute("cy", String(DIAL_CY));
+    proMachinedRing.setAttribute("r", "65");
+    proMachinedRing.setAttribute("class", "pro-machined-ring");
 
-    logiFace.append(logiTicks, logiBaseTrack, logiPuck, logiMachinedRing);
+    proFace.append(proBezel, proTicks, proBaseTrack, proPuck, proMachinedRing);
 
     // Directional pulse arc paths (shared, styled per theme)
     this.pulseDownArc = document.createElementNS(SVG_NS, "path");
@@ -247,8 +253,8 @@ export class TactileDial {
 
     svg.append(
       defs,
-      nothingFace,
-      logiFace,
+      dotFace,
+      proFace,
       this.pulseDownArc,
       this.pulseUpArc,
       this.rotorGroup
@@ -261,18 +267,18 @@ export class TactileDial {
     const restingWrap = document.createElement("div");
     restingWrap.className = "dial-resting";
 
-    this.restingLabelNothing = document.createElement("span");
-    this.restingLabelNothing.className = "dial-mode-label label-nothing";
-    this.restingLabelLogi = document.createElement("span");
-    this.restingLabelLogi.className = "dial-mode-label label-logi";
+    this.restingLabelDot = document.createElement("span");
+    this.restingLabelDot.className = "dial-mode-label label-dot";
+    this.restingLabelPro = document.createElement("span");
+    this.restingLabelPro.className = "dial-mode-label label-pro";
 
     this.restingCue = document.createElement("span");
     this.restingCue.className = "dial-cue";
     this.restingCue.textContent = "ROTATE OR STEP";
 
     restingWrap.append(
-      this.restingLabelNothing,
-      this.restingLabelLogi,
+      this.restingLabelDot,
+      this.restingLabelPro,
       this.restingCue
     );
 
@@ -419,8 +425,8 @@ export class TactileDial {
     this.bassBtn.classList.toggle("active", isBass);
     this.bassBtn.setAttribute("aria-selected", String(isBass));
 
-    this.restingLabelNothing.textContent = isBass ? "BASS" : "VOL";
-    this.restingLabelLogi.textContent = isBass ? "BASS" : "VOLUME";
+    this.restingLabelDot.textContent = isBass ? "BASS" : "VOL";
+    this.restingLabelPro.textContent = isBass ? "BASS" : "VOL";
 
     this.surface.setAttribute(
       "aria-label",
