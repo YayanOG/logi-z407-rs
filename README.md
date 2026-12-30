@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="assets/app-logo.png" alt="Z407 Remote Logo" width="136" />
+
 # Z407 Remote
 
 Open-source **Rust + Tauri v2** BLE remote controller for **Z407** Bluetooth speakers on **Windows Desktop (`.exe`)** and **Android (`.apk`)** — control volume, bass, playback, audio inputs, Bluetooth pairing mode, and factory reset over BLE **without the physical wireless dial**.
@@ -5,6 +9,8 @@ Open-source **Rust + Tauri v2** BLE remote controller for **Z407** Bluetooth spe
 > *Independent open-source remote for Z407 speakers. Not affiliated with or endorsed by any hardware or OS brand.*
 
 Licensed under the [MIT License](LICENSE) — Copyright © 2026 **YayanOG**.
+
+</div>
 
 ## Download
 
@@ -127,6 +133,23 @@ Output: `src-tauri/gen/android/app/build/outputs/apk/universal/release/app-unive
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
+
+---
+
+## Support / Donations
+
+**Z407 Remote** is 100% free and open-source. If this app saved you from buying a replacement wireless dial or made your setup more enjoyable, optional cryptocurrency tips are greatly appreciated:
+
+| Cryptocurrency | Network | Address |
+| :--- | :--- | :--- |
+| **Bitcoin (BTC)** | Bitcoin (Native SegWit) | `bc1qvczqecmg2mp004nhu7ama06l8sjfgh5rxckqwf` |
+| **Ethereum (ETH)** | ERC-20 | `0x516D53F67b52e2496BBE3fAAE27cc35CE67987E0` |
+| **Tether (USDT)** | ERC-20 | `0x516D53F67b52e2496BBE3fAAE27cc35CE67987E0` |
+| **USD Coin (USDC)** | ERC-20 | `0x516D53F67b52e2496BBE3fAAE27cc35CE67987E0` |
+| **USD Coin (USDC)** | Solana (SPL only) | `5TjjbUrZSfa24WSQAyDcCkkxfsuEjTrvJS6zyXWvnSZP` |
+| **Tether (USDT)** | Solana (SPL only) | `5TjjbUrZSfa24WSQAyDcCkkxfsuEjTrvJS6zyXWvnSZP` |
+
+> **Always verify the network before sending.** For **ERC-20** tokens (ETH, USDT, USDC), send only to `0x516D53F67b52e2496BBE3fAAE27cc35CE67987E0` on Ethereum mainnet. For **Solana (SPL only)** tokens (USDC, USDT), send only to `5TjjbUrZSfa24WSQAyDcCkkxfsuEjTrvJS6zyXWvnSZP`.
 
 ---
 
