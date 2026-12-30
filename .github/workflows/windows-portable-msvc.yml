@@ -1,0 +1,167 @@
+name: Windows Portable MSVC Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Rust MSVC toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+
+      - name: Read app version
+        id: meta
+        run: |
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $version = $pkg.version
+          if (-not $version) { throw "Failed to read version from package.json" }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building Z407 Remote v$version (x86_64-pc-windows-msvc)"
+
+      - name: Install frontend dependencies and validate
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Run Rust core and probe unit tests
+        run: |
+          cargo test -p z407-core -p z407-probe
+
+      - name: Build single-file portable Windows executable (MSVC + static CRT)
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          npx tauri build --no-bundle --target x86_64-pc-windows-msvc
+
+      - name: Audit PE import table with dumpbin
+        run: |
+          $exePath = "target\x86_64-pc-windows-msvc\release\logi-z407-rs.exe"
+          if (-not (Test-Path $exePath)) {
+            $exePath = "target\release\logi-z407-rs.exe"
+          }
+          if (-not (Test-Path $exePath)) {
+            throw "Built executable not found!"
+          }
+          Write-Host "Auditing PE imports for: $exePath"
+          $item = Get-Item $exePath
+          Write-Host ("Binary size: {0:N2} MB ({1} bytes)" -f ($item.Length / 1MB), $item.Length)
+
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          if (-not $dumpbin -or -not (Test-Path $dumpbin)) {
+            throw "dumpbin.exe not found via vswhere"
+          }
+
+          $output = & $dumpbin /imports $exePath
+          if ($LASTEXITCODE -ne 0) {
+            throw "dumpbin /imports failed with exit code $LASTEXITCODE"
+          }
+
+          $dlls = $output |
+            Where-Object { $_ -match '^\s+([A-Za-z0-9._-]+\.dll)\s*$' } |
+            ForEach-Object { $Matches[1] } |
+            Sort-Object -Unique
+
+          Write-Host "=== PE Imported DLLs ($($dlls.Count)) ==="
+          $dlls | ForEach-Object { Write-Host "  - $_" }
+
+          $forbiddenPatterns = @(
+            '^WebView2Loader\.dll$',
+            '^libgcc',
+            '^libstdc\+\+',
+            '^libwinpthread',
+            '^vcruntime',
+            '^msvcp'
+          )
+
+          $violations = @()
+          foreach ($dll in $dlls) {
+            foreach ($pattern in $forbiddenPatterns) {
+              if ($dll -imatch $pattern) {
+                $violations += $dll
+              }
+            }
+          }
+
+          if ($violations.Count -gt 0) {
+            Write-Error ("FORBIDDEN DLL IMPORTS DETECTED: " + ($violations -join ", "))
+            exit 1
+          }
+
+          Write-Host "PASS: Zero forbidden DLLs detected. WebView2Loader and CRT are statically linked."
+
+      - name: Isolated empty-folder launch smoke test
+        run: |
+          $exePath = "target\x86_64-pc-windows-msvc\release\logi-z407-rs.exe"
+          if (-not (Test-Path $exePath)) {
+            $exePath = "target\release\logi-z407-rs.exe"
+          }
+
+          $isolatedDir = "C:\isolated-test"
+          if (Test-Path $isolatedDir) {
+            Remove-Item -Recurse -Force $isolatedDir
+          }
+          New-Item -ItemType Directory -Force -Path $isolatedDir | Out-Null
+
+          $isolatedExe = Join-Path $isolatedDir "logi-z407-rs.exe"
+          Copy-Item -Path $exePath -Destination $isolatedExe -Force
+
+          $files = Get-ChildItem -Force $isolatedDir
+          if ($files.Count -ne 1 -or $files[0].Name -ne "logi-z407-rs.exe") {
+            throw "Isolated directory is not clean: $($files.Name -join ', ')"
+          }
+          Write-Host "Verified empty isolated directory contains ONLY: $($files[0].Name)"
+
+          $proc = Start-Process -FilePath $isolatedExe -WorkingDirectory $isolatedDir -PassThru
+          Start-Sleep -Seconds 4
+
+          if ($proc.HasExited) {
+            $code = $proc.ExitCode
+            $hex = "0x{0:X8}" -f ($code -band 0xFFFFFFFF)
+            throw "Isolated launch failed! Process exited prematurely with code $code ($hex)"
+          }
+
+          Write-Host "PASS: Isolated single-file launch succeeded (PID $($proc.Id) alive after 4s with zero external DLLs)."
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Stage portable executable artifact
+        run: |
+          $exePath = "target\x86_64-pc-windows-msvc\release\logi-z407-rs.exe"
+          if (-not (Test-Path $exePath)) {
+            $exePath = "target\release\logi-z407-rs.exe"
+          }
+          $version = "${{ steps.meta.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "release-artifacts" | Out-Null
+          $dest = "release-artifacts\logi-z407-rs-v$version-windows-x64.exe"
+          Copy-Item -Path $exePath -Destination $dest -Force
+          Get-FileHash -Algorithm SHA256 $dest | Format-List
+
+      - name: Upload portable Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: logi-z407-rs-v${{ steps.meta.outputs.version }}-windows-x64.exe
+          path: release-artifacts/logi-z407-rs-v${{ steps.meta.outputs.version }}-windows-x64.exe
+          if-no-files-found: error
