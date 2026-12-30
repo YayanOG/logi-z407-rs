@@ -10,7 +10,24 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_blec::init());
 
     #[cfg(not(target_os = "android"))]
-    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    let builder = builder
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .on_window_event(|window, event| {
+            use tauri::{Manager, WindowEvent};
+            let should_release = match event {
+                WindowEvent::Resized(_) => window.is_minimized().unwrap_or(false),
+                WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed => true,
+                _ => false,
+            };
+            if should_release {
+                let handle = window.app_handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let ctrl = handle.state::<ble::Z407Controller>();
+                    ctrl.release_if_auto_enabled("Released BLE slot (window minimized)")
+                        .await;
+                });
+            }
+        });
 
     builder
         .setup(|app| {
@@ -37,6 +54,9 @@ pub fn run() {
             ble::get_diagnostic_log,
             ble::clear_diagnostic_log,
             ble::request_ble_permissions,
+            ble::set_auto_release,
+            ble::release_slot_now,
+            ble::notify_background,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Logi Z407 Control");

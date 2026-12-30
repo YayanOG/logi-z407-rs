@@ -101,7 +101,13 @@ impl HandshakeMachine {
                 self.state = ConnectionState::Ready;
                 HandshakeAction::Ready
             }
+            (ConnectionState::HandshakingStep2, Z407Response::HandshakeStatus(_)) => {
+                // Active input/state variants (e.g., 0xD40002 on AUX) also complete handshake.
+                self.state = ConnectionState::Ready;
+                HandshakeAction::Ready
+            }
             (ConnectionState::Ready, Z407Response::ConnectedNotice) => HandshakeAction::None,
+            (ConnectionState::Ready, Z407Response::HandshakeStatus(_)) => HandshakeAction::None,
             (ConnectionState::Ready, Z407Response::CommandAck(_)) => HandshakeAction::None,
             _ => HandshakeAction::None,
         }
@@ -143,6 +149,20 @@ mod tests {
         let a3 = sm.on_response(&Z407Response::ConnectedNotice);
         assert_eq!(a3, HandshakeAction::Ready);
         assert!(sm.state().is_ready());
+    }
+
+    #[test]
+    fn accepts_d40002_during_handshake_step2() {
+        let mut sm = HandshakeMachine::new();
+        sm.on_subscribed();
+        sm.on_response(&Z407Response::HandshakeInitAck);
+        let a3 = sm.on_response(&Z407Response::HandshakeStatus(0x02));
+        assert_eq!(a3, HandshakeAction::Ready);
+        assert!(sm.state().is_ready());
+        assert_eq!(
+            sm.on_response(&Z407Response::HandshakeStatus(0x02)),
+            HandshakeAction::None
+        );
     }
 
     #[test]

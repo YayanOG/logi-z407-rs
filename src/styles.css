@@ -1,75 +1,108 @@
 /* ==========================================================================
-   Logi Z407 Control — Dual Theme System (Logitech & Nothing OS)
-   Zero-scroll single-screen layout with native safe-area support
+   Local Bundled SIL OFL Fonts (Zero Runtime CDN Calls)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Doto";
+  src: url("./assets/fonts/doto-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Mono";
+  src: url("./assets/fonts/space-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Mono";
+  src: url("./assets/fonts/space-mono-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   Dual Design Systems — Logitech G HUB / Options+ & Nothing OS / X
    ========================================================================== */
 
 :root,
 [data-theme="logitech"] {
   color-scheme: dark;
-  --bg: #111214;
-  --surface: #1a1c1f;
-  --surface-hover: #22252a;
-  --surface-active: #282c33;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #f2f4f7;
-  --text-muted: #8e95a2;
-  --accent: #00a8e8;
-  --accent-fg: #08131a;
-  --bass-accent: #e5a93b;
-  --dial-active: #00a8e8;
-  --dial-track: #262a31;
-  --dial-puck-start: #23262d;
-  --dial-puck-end: #15171b;
-  --dial-tick: rgba(255, 255, 255, 0.14);
-  --dial-tick-active: #00a8e8;
-  --ok: #22c55e;
-  --warn: #f59e0b;
-  --danger: #ef4444;
-  --danger-bg: rgba(239, 68, 68, 0.12);
-  --radius-pill: 999px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
-  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-display: var(--font-ui);
-  --wordmark-tracking: -0.03em;
-  --label-tracking: 0.14em;
-  --value-tracking: -0.04em;
-  --backdrop: rgba(0, 0, 0, 0.6);
-  --control-radius: 12px;
+  --bg: #0e1012;
+  --surface: #16181d;
+  --surface-hover: #1f2229;
+  --surface-active: #1f2229;
+  --border: #2b2f3a;
+  --border-strong: #3a4050;
+  --text: #f3f5f8;
+  --text-muted: #8b93a4;
+  --accent: #00b8fc;
+  --accent-fg: #05131a;
+  --accent-soft: rgba(0, 184, 252, 0.14);
+  --danger: #e5484d;
+  --danger-bg: rgba(229, 72, 77, 0.12);
+  --danger-border: rgba(229, 72, 77, 0.42);
+  --backdrop: rgba(0, 0, 0, 0.65);
+
+  --font-display: "Inter", system-ui, -apple-system, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --wordmark-tracking: -0.02em;
+  --label-tracking: 0.08em;
+  --radius-badge: 6px;
+  --radius-bar: 8px;
+  --radius-bar-inner: 6px;
+  --radius-btn: 8px;
+  --radius-btn-primary: 10px;
+  --radius-control: 8px;
+  --radius-dialog: 10px;
 }
 
 [data-theme="nothing"] {
   color-scheme: dark;
   --bg: #000000;
-  --surface: #0d0d0d;
-  --surface-hover: #171717;
-  --surface-active: #1f1f1f;
-  --border: #262626;
-  --border-strong: #3a3a3a;
-  --text: #ffffff;
-  --text-muted: #8a8a8a;
+  --surface: #121214;
+  --surface-hover: #1a1a1c;
+  --surface-active: #1a1a1c;
+  --border: #2a2a2e;
+  --border-strong: #3a3a40;
+  --text: #f5f5f5;
+  --text-muted: #8a8a8e;
   --accent: #d71921;
   --accent-fg: #ffffff;
-  --bass-accent: #ffffff;
-  --dial-active: #d71921;
-  --dial-track: #1f1f1f;
-  --dial-puck-start: #0f0f0f;
-  --dial-puck-end: #050505;
-  --dial-tick: #262626;
-  --dial-tick-active: #d71921;
-  --ok: #ffffff;
-  --warn: #d71921;
+  --accent-soft: rgba(215, 25, 33, 0.14);
   --danger: #d71921;
-  --danger-bg: rgba(215, 25, 33, 0.14);
-  --font-ui: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display: var(--font-ui);
-  --wordmark-tracking: 0.16em;
-  --label-tracking: 0.22em;
-  --value-tracking: -0.02em;
+  --danger-bg: rgba(215, 25, 33, 0.12);
+  --danger-border: #d71921;
   --backdrop: rgba(0, 0, 0, 0.78);
-  --control-radius: 10px;
+
+  --font-display: "Doto", "Space Mono", monospace;
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --wordmark-tracking: 0.08em;
+  --label-tracking: 0.14em;
+  --radius-badge: 999px;
+  --radius-bar: 999px;
+  --radius-bar-inner: 999px;
+  --radius-btn: 50%;
+  --radius-btn-primary: 50%;
+  --radius-control: 999px;
+  --radius-dialog: 16px;
 }
 
 *,
@@ -99,16 +132,10 @@ body {
   background: var(--bg);
 }
 
-/* Optional subtle dot-matrix texture strictly in Nothing Mode */
-[data-theme="nothing"] .app-shell {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
 .app-shell {
   height: 100%;
   height: 100dvh;
-  max-width: 460px;
+  max-width: 440px;
   margin: 0 auto;
   padding:
     max(14px, env(safe-area-inset-top))
@@ -116,8 +143,8 @@ body {
     max(18px, env(safe-area-inset-bottom))
     max(18px, env(safe-area-inset-left));
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 16px;
+  grid-template-rows: auto 28px 1fr auto auto;
+  gap: 10px;
   overflow: hidden;
 }
 
@@ -130,39 +157,44 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 44px;
+  min-height: 42px;
 }
 
 .wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: var(--wordmark-tracking);
   line-height: 1;
   color: var(--text);
 }
 
+[data-theme="nothing"] .wordmark {
+  font-size: 1.5rem;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .status-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-badge);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
@@ -186,26 +218,37 @@ body {
 }
 
 .status-pill.is-ready .status-dot {
-  background: var(--ok);
+  background: var(--accent);
+}
+
+.status-pill.is-standby .status-dot {
+  background: var(--text-muted);
+  border: 1.5px solid var(--text);
 }
 
 .status-pill.is-busy .status-dot {
-  background: var(--warn);
+  background: var(--text);
+  animation: dot-blink 1s ease-in-out infinite;
 }
 
 .status-pill.is-error .status-dot {
   background: var(--danger);
 }
 
+@keyframes dot-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
 .theme-toggle {
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-badge);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -218,15 +261,15 @@ body {
   border-color: var(--border-strong);
 }
 
-[data-theme="nothing"] .theme-toggle {
+[data-theme="logitech"] .theme-toggle {
   color: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-pill);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-badge);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -248,7 +291,45 @@ body {
 }
 
 /* ==========================================================================
-   Row 2: Bounded 0-100 Dial Hero
+   Row 2: Non-Blocking Slim Top Toast Lane
+   ========================================================================== */
+
+.toast-lane {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.toast {
+  padding: 4px 12px;
+  border-radius: var(--radius-badge);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   Row 3: Honest Tactile Rotary Dial
    ========================================================================== */
 
 .dial-section {
@@ -256,53 +337,48 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 22px;
   min-height: 0;
-}
-
-.dial-section.mode-bass {
-  --dial-active: var(--bass-accent);
-  --dial-tick-active: var(--bass-accent);
 }
 
 .mode-pill {
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
   padding: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-bar);
   background: var(--surface);
   border: 1px solid var(--border);
-  min-width: 196px;
+  min-width: 204px;
 }
 
 .mode-pill-btn {
-  height: 36px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--radius-pill);
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-bar-inner);
   background: transparent;
   color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.mode-pill-btn.active {
-  background: var(--surface-active);
+.mode-pill-btn:hover:not(.active) {
   color: var(--text);
 }
 
-[data-theme="nothing"] .mode-pill-btn.active {
-  background: var(--accent);
-  color: var(--accent-fg);
+[data-theme="logitech"] .mode-pill-btn.active {
+  background: var(--surface-active);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
-[data-theme="nothing"] .mode-bass .mode-pill-btn.active {
-  background: #ffffff;
+[data-theme="nothing"] .mode-pill-btn.active {
+  background: var(--text);
   color: #000000;
 }
 
@@ -310,14 +386,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
 }
 
 .step-btn {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-btn);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
@@ -326,7 +402,9 @@ body {
   padding: 0;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  touch-action: manipulation;
+  user-select: none;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
 .step-btn:hover {
@@ -335,13 +413,17 @@ body {
   border-color: var(--border-strong);
 }
 
+.step-btn.is-pressed,
 .step-btn:active {
   transform: scale(0.92);
+  color: var(--text);
+  background: var(--surface-active);
+  border-color: var(--border-strong);
 }
 
 .dial-surface {
   position: relative;
-  width: min(260px, 66vw, 38dvh);
+  width: min(252px, 64vw, 37dvh);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   touch-action: none;
@@ -355,7 +437,7 @@ body {
 }
 
 .dial-surface:focus-visible {
-  outline: 2px solid var(--dial-active);
+  outline: 2px solid var(--accent);
   outline-offset: 6px;
 }
 
@@ -365,58 +447,109 @@ body {
   display: block;
 }
 
-.dial-tick {
-  stroke: var(--dial-tick);
-  stroke-width: 2;
-  stroke-linecap: round;
-  transition: stroke 0.12s ease;
+/* Toggle authentic dual dial geometry via CSS */
+[data-theme="nothing"] .dial-face-logitech {
+  display: none;
 }
 
-.dial-tick.is-major {
-  stroke-width: 2.6;
+[data-theme="logitech"] .dial-face-nothing {
+  display: none;
 }
 
-.dial-tick.is-active {
-  stroke: var(--dial-tick-active);
-}
-
-.dial-track {
+/* Nothing OS face */
+.nothing-ring-guide {
   fill: none;
-  stroke: var(--dial-track);
-  stroke-width: 6;
-  stroke-linecap: round;
+  stroke: #1a1a1c;
+  stroke-width: 1;
 }
 
-.dial-progress {
-  fill: none;
-  stroke: var(--dial-active);
-  stroke-width: 6;
-  stroke-linecap: round;
+.nothing-dot-tick {
+  fill: #2a2a2e;
 }
 
-.dial-puck {
-  fill: var(--dial-puck-start);
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
+.nothing-dot-tick.is-anchor {
+  fill: #8a8a8e;
 }
 
-[data-theme="nothing"] .dial-puck {
-  fill: #080808;
-  stroke: #262626;
+.nothing-disc {
+  fill: #121214;
+  stroke: #2a2a2e;
   stroke-width: 1.25;
 }
 
-.dial-thumb {
+/* Logitech Z407 puck face */
+.logi-hash-tick {
+  stroke: #2b2f3a;
+  stroke-width: 1.5;
+  stroke-linecap: butt;
+}
+
+.logi-hash-tick.is-major {
+  stroke: #50586a;
+  stroke-width: 2;
+}
+
+.logi-base-track {
+  fill: none;
+  stroke: #1f2229;
+  stroke-width: 3;
+}
+
+.logi-puck {
+  fill: #16181d;
+  stroke: #2b2f3a;
+  stroke-width: 1.5;
+}
+
+.logi-machined-ring {
+  fill: none;
+  stroke: #242833;
+  stroke-width: 1;
+}
+
+/* Directional pulse arcs */
+.dial-pulse-arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  opacity: 0;
+  transition: opacity 0.42s ease-out;
+}
+
+[data-theme="nothing"] .dial-pulse-arc {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+[data-theme="logitech"] .dial-pulse-arc {
+  stroke-width: 3.5;
+  stroke-linecap: butt;
+}
+
+.dial-pulse-arc.is-active {
+  opacity: 1;
+  transition: opacity 0.06s ease-in;
+}
+
+/* Endless rotary index marker */
+.dial-rotor {
+  transform-origin: 120px 120px;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dial-rotor-dot {
+  fill: var(--text-muted);
+}
+
+[data-theme="logitech"] .dial-rotor-dot {
+  fill: var(--accent);
+}
+
+[data-theme="nothing"] .dial-rotor-dot {
   fill: var(--text);
-  stroke: var(--bg);
-  stroke-width: 2.5;
 }
 
-[data-theme="nothing"] .dial-thumb {
-  fill: var(--dial-active);
-  stroke: #000000;
-}
-
+/* Honest center readout */
 .dial-readout {
   position: absolute;
   inset: 0;
@@ -425,46 +558,103 @@ body {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  gap: 6px;
+  text-align: center;
 }
 
-.dial-value {
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, 11vw, 3.6rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: var(--value-tracking);
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
+.dial-resting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.dial-surface.is-stepping .dial-resting {
+  opacity: 0;
+  transform: scale(0.92);
 }
 
 .dial-mode-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.label-nothing {
+  display: none;
+  font-size: 2.35rem;
+  letter-spacing: 0.08em;
+}
+
+.label-logi {
+  font-size: 1.55rem;
+  letter-spacing: 0.06em;
+}
+
+[data-theme="nothing"] .label-nothing {
+  display: block;
+}
+
+[data-theme="nothing"] .label-logi {
+  display: none;
+}
+
+.dial-cue {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.56rem;
+  font-weight: 400;
   letter-spacing: var(--label-tracking);
   color: var(--text-muted);
 }
 
-[data-theme="nothing"] .dial-mode-label {
-  color: var(--dial-active);
+.dial-burst {
+  position: absolute;
+  font-family: var(--font-display);
+  font-size: 2.9rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+[data-theme="logitech"] .dial-burst {
+  color: var(--accent);
+}
+
+.dial-surface.is-stepping .dial-burst {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dial-burst.pop {
+  animation: burst-pop 0.14s ease-out;
+}
+
+@keyframes burst-pop {
+  0% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 /* ==========================================================================
-   Row 3: Icon-First Playback Controls
+   Row 4: Playback Controls
    ========================================================================== */
 
 .transport-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 16px;
+  padding: 6px 0 4px;
 }
 
 .transport-btn {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-btn);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -485,10 +675,11 @@ body {
 }
 
 .transport-primary {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-btn-primary);
   background: var(--text);
-  color: var(--bg);
+  color: #000000;
   border-color: var(--text);
 }
 
@@ -497,14 +688,14 @@ body {
   opacity: 0.92;
 }
 
-[data-theme="nothing"] .transport-primary {
+[data-theme="logitech"] .transport-primary {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }
 
 /* ==========================================================================
-   Row 4: Audio Input Switcher
+   Row 5: Audio Input Switcher
    ========================================================================== */
 
 .input-switcher {
@@ -512,52 +703,53 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-bar);
   background: var(--surface);
   border: 1px solid var(--border);
 }
 
 .input-btn {
   height: 44px;
-  border: 0;
-  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  border-radius: var(--radius-bar-inner);
   background: transparent;
   color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .input-btn:hover {
   color: var(--text);
 }
 
-.input-btn.active {
+[data-theme="logitech"] .input-btn.active {
   background: var(--surface-active);
   color: var(--accent);
+  border-color: var(--accent);
 }
 
 [data-theme="nothing"] .input-btn.active {
-  background: #ffffff;
+  background: var(--text);
   color: #000000;
 }
 
 /* ==========================================================================
-   Settings & Diagnostics Slide-Over Drawer (Native <dialog>)
+   Settings Drawer (Native <dialog>)
    ========================================================================== */
 
 dialog.settings-drawer {
   inset: 0;
   margin: 0 0 0 auto;
   padding: 0;
-  width: min(380px, 92vw);
+  width: min(372px, 92vw);
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -596,15 +788,17 @@ dialog.settings-drawer::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
 }
 
 .drawer-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .drawer-section {
@@ -616,9 +810,9 @@ dialog.settings-drawer::backdrop {
 .drawer-label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -628,59 +822,135 @@ dialog.settings-drawer::backdrop {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 3px;
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-bar);
   background: var(--surface);
   border: 1px solid var(--border);
 }
 
 .drawer-seg-btn {
   height: 36px;
-  border: 0;
-  border-radius: calc(var(--control-radius) - 3px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-bar-inner);
   background: transparent;
   color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
-.drawer-seg-btn.active {
+[data-theme="logitech"] .drawer-seg-btn.active {
   background: var(--surface-active);
-  color: var(--text);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 [data-theme="nothing"] .drawer-seg-btn.active {
+  background: var(--text);
+  color: #000000;
+}
+
+/* Multi-Device Handoff Switch Row */
+.switch-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-bar);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+
+.switch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.switch-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.switch-subtitle {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  transition: background 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+}
+
+[data-theme="logitech"] .switch-track {
+  border-radius: 6px;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+[data-theme="logitech"] .switch-track::after {
+  border-radius: 4px;
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.switch-input:checked + .switch-track::after {
+  transform: translateX(18px);
   background: var(--accent);
-  color: var(--accent-fg);
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .conn-actions {
   display: grid;
-  grid-template-columns: 1.45fr 0.8fr 1.15fr;
-  gap: 6px;
-}
-
-.conn-actions .btn {
-  white-space: nowrap;
-  padding: 0 8px;
-  font-size: 0.74rem;
-}
-
-.maint-row {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 6px;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 8px;
 }
 
 .btn {
   min-height: 40px;
   padding: 0 12px;
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-family: inherit;
+  font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
@@ -696,24 +966,36 @@ dialog.settings-drawer::backdrop {
   transform: scale(0.97);
 }
 
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .btn-accent {
+  background: var(--text);
+  border-color: var(--text);
+  color: #000000;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: #ffffff;
+  opacity: 0.92;
+}
+
+[data-theme="logitech"] .btn-accent {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
 }
 
-.btn-accent:hover:not(:disabled) {
-  background: var(--accent);
-  opacity: 0.9;
-}
-
 .btn-danger {
   background: var(--danger-bg);
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 
-[data-theme="nothing"] .btn-danger {
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
   border-color: var(--danger);
 }
 
@@ -732,7 +1014,7 @@ dialog.settings-drawer::backdrop {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-bar);
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
@@ -748,11 +1030,78 @@ dialog.settings-drawer::backdrop {
 
 .device-meta {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
 }
 
-/* Console inside drawer */
+/* Collapsed Advanced & Diagnostics Accordion */
+.advanced-accordion {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.advanced-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+.advanced-summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.advanced-accordion[open] > .advanced-summary {
+  color: var(--text);
+}
+
+.advanced-accordion[open] > .advanced-summary::before {
+  transform: rotate(45deg);
+}
+
+.advanced-accordion::details-content {
+  transition: content-visibility 0.2s allow-discrete, opacity 0.2s ease;
+  opacity: 0;
+}
+
+.advanced-accordion[open]::details-content {
+  opacity: 1;
+}
+
+.advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 10px;
+}
+
+/* Console inside Advanced & Diagnostics */
+.console-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .console-header {
   display: flex;
   align-items: center;
@@ -769,24 +1118,24 @@ dialog.settings-drawer::backdrop {
 .mini-btn {
   height: 28px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-family: var(--font-mono);
   cursor: pointer;
 }
 
 .console-log {
-  height: 170px;
+  height: 156px;
   overflow-y: auto;
-  border-radius: var(--control-radius);
+  border-radius: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   padding: 8px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -797,7 +1146,7 @@ dialog.settings-drawer::backdrop {
   padding: 20px 8px;
   text-align: center;
   font-family: var(--font-ui);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
 }
 
 .log-row {
@@ -814,27 +1163,22 @@ dialog.settings-drawer::backdrop {
 .log-badge {
   padding: 1px 4px;
   border-radius: 3px;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 700;
 }
 
 .badge-tx {
-  background: rgba(0, 168, 232, 0.16);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
 .badge-rx {
-  background: rgba(34, 197, 94, 0.16);
-  color: var(--ok);
-}
-
-[data-theme="nothing"] .badge-rx {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: rgba(243, 245, 248, 0.12);
+  color: var(--text);
 }
 
 .badge-system {
-  background: rgba(142, 149, 162, 0.16);
+  background: rgba(139, 147, 164, 0.16);
   color: var(--text-muted);
 }
 
@@ -852,12 +1196,12 @@ dialog.settings-drawer::backdrop {
 .raw-input {
   min-height: 40px;
   padding: 0 11px;
-  border-radius: var(--control-radius);
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .drawer-footer {
@@ -865,13 +1209,13 @@ dialog.settings-drawer::backdrop {
   padding-top: 10px;
   border-top: 1px solid var(--border);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   color: var(--text-muted);
   text-align: center;
 }
 
 /* ==========================================================================
-   Factory Reset Confirmation Dialog
+   Factory Reset Confirmation Dialog (Native <dialog>)
    ========================================================================== */
 
 dialog.reset-dialog {
@@ -880,7 +1224,7 @@ dialog.reset-dialog {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--danger);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-dialog);
   padding: 20px;
 }
 
@@ -896,13 +1240,13 @@ dialog.reset-dialog::backdrop {
 
 dialog.reset-dialog h3 {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font-size: 0.96rem;
   color: var(--danger);
 }
 
 dialog.reset-dialog p {
   margin: 0 0 18px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -914,45 +1258,18 @@ dialog.reset-dialog p {
 }
 
 /* ==========================================================================
-   Toast
+   Compact Viewport Heights (e.g. 620px desktop min height)
    ========================================================================== */
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-active);
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-  font-size: 0.76rem;
-  font-weight: 500;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-  z-index: 60;
-  white-space: nowrap;
-  max-width: calc(100% - 32px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.toast.visible {
-  opacity: 1;
-}
-
-/* Compact phone heights */
-@media (max-height: 620px) {
+@media (max-height: 640px) {
   .app-shell {
-    gap: 10px;
+    gap: 6px;
   }
   .dial-section {
     gap: 14px;
   }
   .dial-surface {
-    width: min(210px, 58vw, 36dvh);
+    width: min(214px, 58vw, 35dvh);
   }
   .transport-btn {
     width: 48px;

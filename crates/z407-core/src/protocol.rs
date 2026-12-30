@@ -114,6 +114,8 @@ pub enum Z407Response {
     HandshakeInitAck,
     HandshakeComplete,
     ConnectedNotice,
+    /// Alternate handshake completion/status notice emitted depending on active input/state (e.g., `0xD40002`).
+    HandshakeStatus(u8),
     /// Status/input event emitted by hardware (observed live: `0xCF0B` on connect, `0xCF04` on BT switch).
     StatusEvent(u8),
     CommandAck(Z407Command),
@@ -124,9 +126,10 @@ impl Z407Response {
     /// Decode a raw BLE notification payload into a structured `Z407Response`.
     pub fn decode(bytes: &[u8]) -> Self {
         match bytes {
-            [0xD4, 0x05, 0x01] => Self::HandshakeInitAck,
+            [0xD4, 0x05, _] => Self::HandshakeInitAck,
             [0xD4, 0x00, 0x01] => Self::HandshakeComplete,
             [0xD4, 0x00, 0x03] => Self::ConnectedNotice,
+            [0xD4, 0x00, code] => Self::HandshakeStatus(*code),
             [0xCF, code] => Self::StatusEvent(*code),
             [0xC0, 0x00] => Self::CommandAck(Z407Command::BassUp),
             [0xC0, 0x01] => Self::CommandAck(Z407Command::BassDown),
@@ -150,6 +153,7 @@ impl Z407Response {
             Self::HandshakeInitAck => "Handshake Init ACK".to_string(),
             Self::HandshakeComplete => "Handshake Complete (Ready)".to_string(),
             Self::ConnectedNotice => "Connected Notice (0xD40003)".to_string(),
+            Self::HandshakeStatus(code) => format!("Handshake Complete (0xD400{code:02X})"),
             Self::StatusEvent(0x0B) => "Device Status Notice (0xCF0B)".to_string(),
             Self::StatusEvent(0x04) => "Input/Pairing State Notice (0xCF04)".to_string(),
             Self::StatusEvent(code) => format!("Status Event (0xCF{code:02X})"),
@@ -230,6 +234,10 @@ mod tests {
         assert_eq!(
             Z407Response::decode(&[0xD4, 0x00, 0x03]),
             Z407Response::ConnectedNotice
+        );
+        assert_eq!(
+            Z407Response::decode(&[0xD4, 0x00, 0x02]),
+            Z407Response::HandshakeStatus(0x02)
         );
         assert_eq!(
             Z407Response::decode(&[0xC0, 0x02]),

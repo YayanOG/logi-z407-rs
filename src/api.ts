@@ -9,6 +9,7 @@ import type {
 } from "./types";
 
 export const EVENT_STATE = "z407://state";
+export const EVENT_STATUS = "z407://status";
 export const EVENT_FRAME = "z407://frame";
 export const EVENT_DEVICES = "z407://devices";
 
@@ -18,6 +19,10 @@ export const api = {
     invoke<StatusSnapshot>("connect_device", { deviceId }),
   autoConnect: () => invoke<StatusSnapshot>("auto_connect"),
   disconnectDevice: () => invoke<void>("disconnect_device"),
+  setAutoRelease: (enabled: boolean) =>
+    invoke<StatusSnapshot>("set_auto_release", { enabled }),
+  releaseSlotNow: () => invoke<StatusSnapshot>("release_slot_now"),
+  notifyBackground: () => invoke<void>("notify_background"),
   sendCommand: (command: Z407Command) =>
     invoke<void>("send_command", { command }),
   sendRawHex: (hex: string) => invoke<void>("send_raw_hex", { hex }),
@@ -28,6 +33,8 @@ export const api = {
 
   onState: (cb: (state: ConnectionState) => void): Promise<UnlistenFn> =>
     listen<ConnectionState>(EVENT_STATE, (event) => cb(event.payload)),
+  onStatus: (cb: (status: StatusSnapshot) => void): Promise<UnlistenFn> =>
+    listen<StatusSnapshot>(EVENT_STATUS, (event) => cb(event.payload)),
   onFrame: (cb: (frame: DiagnosticFrame) => void): Promise<UnlistenFn> =>
     listen<DiagnosticFrame>(EVENT_FRAME, (event) => cb(event.payload)),
   onDevices: (cb: (devices: BleDeviceInfo[]) => void): Promise<UnlistenFn> =>

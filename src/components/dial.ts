@@ -7,49 +7,21 @@ export interface DialOptions {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const MIN_LEVEL = 0;
-const MAX_LEVEL = 100;
-const STEP_SIZE = 4; // 25 discrete BLE steps across 0..100
-const MIN_STEP_INTERVAL_MS = 65;
-
 const DIAL_CX = 120;
 const DIAL_CY = 120;
-const ARC_RADIUS = 94;
-const START_DEG = -135;
-const END_DEG = 135;
-const SWEEP_DEG = END_DEG - START_DEG; // 270°
-const TOTAL_TICKS = 25;
+const DEG_PER_STEP = 18;
+const WHEEL_THROTTLE_MS = 95;
+const HOLD_DELAY_MS = 300;
+const HOLD_INTERVAL_MS = 120;
+const PULSE_DURATION_MS = 420;
+const BURST_RESET_MS = 850;
 
-const STORAGE_KEYS: Record<DialMode, string> = {
-  volume: "z407.level.volume",
-  bass: "z407.level.bass",
-};
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
-function loadLevel(mode: DialMode): number {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS[mode]);
-    if (raw === null) return 50;
-    const parsed = Number.parseInt(raw, 10);
-    if (Number.isNaN(parsed)) return 50;
-    return clamp(parsed, MIN_LEVEL, MAX_LEVEL);
-  } catch {
-    return 50;
-  }
-}
-
-function saveLevel(mode: DialMode, value: number): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEYS[mode], String(value));
-  } catch {
-    // Ignore storage quota or restricted environments
-  }
-}
-
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number): { x: number; y: number } {
+function polarToCartesian(
+  cx: number,
+  cy: number,
+  r: number,
+  angleDeg: number
+): { x: number; y: number } {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
   return {
     x: cx + r * Math.cos(rad),
@@ -57,51 +29,63 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number): 
   };
 }
 
-function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
+function describeArc(
+  cx: number,
+  cy: number,
+  r: number,
+  startAngle: number,
+  endAngle: number
+): string {
   const start = polarToCartesian(cx, cy, r, startAngle);
   const end = polarToCartesian(cx, cy, r, endAngle);
-  const largeArc = endAngle - startAngle <= 180 ? "0" : "1";
-  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+  const sweep = endAngle - startAngle;
+  const largeArc = Math.abs(sweep) <= 180 ? "0" : "1";
+  const sweepFlag = sweep >= 0 ? "1" : "0";
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} ${sweepFlag} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-export class BoundedDial {
+function vibrateLight(): void {
+  try {
+    navigator.vibrate?.(10);
+  } catch {
+    // Ignore unsupported vibration APIs
+  }
+}
+
+export class TactileDial {
   readonly element: HTMLElement;
   private mode: DialMode = "volume";
-  private readonly levels: Record<DialMode, number>;
-  private readonly sentStep: Record<DialMode, number>;
-  private readonly pendingQueue: { mode: DialMode; dir: "up" | "down" }[] = [];
-  private drainTimer: number | undefined;
+  private rotorAngle = 0;
+  private burstCount = 0;
+  private burstTimer: number | undefined;
+  private pulseUpTimer: number | undefined;
+  private pulseDownTimer: number | undefined;
   private lastWheelAt = 0;
+
   private dragging = false;
+  private lastPointerAngle: number | null = null;
+  private accumAngle = 0;
 
   private readonly volBtn: HTMLButtonElement;
   private readonly bassBtn: HTMLButtonElement;
   private readonly surface: HTMLElement;
-  private readonly progressArc: SVGPathElement;
-  private readonly thumbDot: SVGCircleElement;
-  private readonly tickLines: SVGLineElement[] = [];
-  private readonly arcLength: number;
-  private readonly valueEl: HTMLElement;
-  private readonly labelEl: HTMLElement;
+  private readonly pulseUpArc: SVGPathElement;
+  private readonly pulseDownArc: SVGPathElement;
+  private readonly rotorGroup: SVGGElement;
+  private readonly restingLabelNothing: HTMLElement;
+  private readonly restingLabelLogi: HTMLElement;
+  private readonly restingCue: HTMLElement;
+  private readonly burstEl: HTMLElement;
   private readonly options: DialOptions;
 
   constructor(options: DialOptions) {
     this.options = options;
 
-    this.levels = {
-      volume: loadLevel("volume"),
-      bass: loadLevel("bass"),
-    };
-    this.sentStep = {
-      volume: Math.round(this.levels.volume / STEP_SIZE),
-      bass: Math.round(this.levels.bass / STEP_SIZE),
-    };
-
     this.element = document.createElement("section");
     this.element.className = "dial-section";
     this.element.setAttribute("aria-label", "Volume and bass controller");
 
-    // Mode pill toggle: Volume | Bass
+    // Top segmented mode selector: VOLUME | BASS
     const modeSwitch = document.createElement("div");
     modeSwitch.className = "mode-pill";
     modeSwitch.setAttribute("role", "tablist");
@@ -125,278 +109,369 @@ export class BoundedDial {
 
     modeSwitch.append(this.volBtn, this.bassBtn);
 
-    // Dial stage: - button | bounded SVG arc dial | + button
+    // Dial stage: hold-to-step - | compact tactile rotary dial | hold-to-step +
     const stage = document.createElement("div");
     stage.className = "dial-stage";
 
-    const downBtn = document.createElement("button");
-    downBtn.type = "button";
-    downBtn.className = "step-btn";
-    downBtn.setAttribute("aria-label", "Decrease");
-    downBtn.append(icons.minus(20));
-    downBtn.addEventListener("click", () => this.nudge("down"));
+    const downBtn = this.createStepButton("down", "Decrease", icons.minus(20));
+    const upBtn = this.createStepButton("up", "Increase", icons.plus(20));
 
     this.surface = document.createElement("div");
     this.surface.className = "dial-surface";
     this.surface.tabIndex = 0;
-    this.surface.setAttribute("role", "slider");
-    this.surface.setAttribute("aria-valuemin", String(MIN_LEVEL));
-    this.surface.setAttribute("aria-valuemax", String(MAX_LEVEL));
+    this.surface.setAttribute("role", "group");
+    this.surface.setAttribute(
+      "aria-label",
+      "Volume rotary dial. Rotate, scroll, or use arrow keys to adjust."
+    );
 
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 240 240");
     svg.setAttribute("class", "dial-svg");
     svg.setAttribute("aria-hidden", "true");
 
-    // Radial tick marks (25 crisp marks across 270°)
-    const ticksGroup = document.createElementNS(SVG_NS, "g");
-    ticksGroup.setAttribute("class", "dial-ticks");
-    for (let i = 0; i < TOTAL_TICKS; i++) {
-      const ratio = i / (TOTAL_TICKS - 1);
-      const angle = START_DEG + ratio * SWEEP_DEG;
-      const isMajor = i === 0 || i === 12 || i === TOTAL_TICKS - 1;
-      const innerR = isMajor ? 105 : 107;
-      const outerR = isMajor ? 116 : 114;
-      const p1 = polarToCartesian(DIAL_CX, DIAL_CY, innerR, angle);
-      const p2 = polarToCartesian(DIAL_CX, DIAL_CY, outerR, angle);
-      const line = document.createElementNS(SVG_NS, "line");
-      line.setAttribute("x1", p1.x.toFixed(2));
-      line.setAttribute("y1", p1.y.toFixed(2));
-      line.setAttribute("x2", p2.x.toFixed(2));
-      line.setAttribute("y2", p2.y.toFixed(2));
-      line.setAttribute("class", isMajor ? "dial-tick is-major" : "dial-tick");
-      ticksGroup.append(line);
-      this.tickLines.push(line);
+    // Defs: subtle dot-grid pattern for Nothing dial face
+    const defs = document.createElementNS(SVG_NS, "defs");
+    const dotPattern = document.createElementNS(SVG_NS, "pattern");
+    dotPattern.setAttribute("id", "z407-nothing-dot-grid");
+    dotPattern.setAttribute("width", "10");
+    dotPattern.setAttribute("height", "10");
+    dotPattern.setAttribute("patternUnits", "userSpaceOnUse");
+    const patternDot = document.createElementNS(SVG_NS, "circle");
+    patternDot.setAttribute("cx", "5");
+    patternDot.setAttribute("cy", "5");
+    patternDot.setAttribute("r", "0.9");
+    patternDot.setAttribute("fill", "#2A2A2E");
+    dotPattern.append(patternDot);
+    defs.append(dotPattern);
+
+    // --- Face A: Nothing OS (flat #121214 disc + dot-grid + 24 circular dot-matrix ticks) ---
+    const nothingFace = document.createElementNS(SVG_NS, "g");
+    nothingFace.setAttribute("class", "dial-face-nothing");
+
+    const nothingOuterRing = document.createElementNS(SVG_NS, "circle");
+    nothingOuterRing.setAttribute("cx", String(DIAL_CX));
+    nothingOuterRing.setAttribute("cy", String(DIAL_CY));
+    nothingOuterRing.setAttribute("r", "106");
+    nothingOuterRing.setAttribute("class", "nothing-ring-guide");
+
+    const nothingDots = document.createElementNS(SVG_NS, "g");
+    const nothingTickCount = 24;
+    const nothingStart = -150;
+    const nothingSweep = 300;
+    for (let i = 0; i < nothingTickCount; i++) {
+      const ratio = i / (nothingTickCount - 1);
+      const angle = nothingStart + ratio * nothingSweep;
+      const p = polarToCartesian(DIAL_CX, DIAL_CY, 108, angle);
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("cx", p.x.toFixed(2));
+      dot.setAttribute("cy", p.y.toFixed(2));
+      const isAnchor = i === 0 || i === nothingTickCount - 1 || i === 11 || i === 12;
+      dot.setAttribute("r", isAnchor ? "2.4" : "1.7");
+      dot.setAttribute("class", isAnchor ? "nothing-dot-tick is-anchor" : "nothing-dot-tick");
+      nothingDots.append(dot);
     }
 
-    // Arc track
-    const fullArcPath = describeArc(DIAL_CX, DIAL_CY, ARC_RADIUS, START_DEG, END_DEG);
-    const trackArc = document.createElementNS(SVG_NS, "path");
-    trackArc.setAttribute("d", fullArcPath);
-    trackArc.setAttribute("class", "dial-track");
+    const nothingDisc = document.createElementNS(SVG_NS, "circle");
+    nothingDisc.setAttribute("cx", String(DIAL_CX));
+    nothingDisc.setAttribute("cy", String(DIAL_CY));
+    nothingDisc.setAttribute("r", "78");
+    nothingDisc.setAttribute("class", "nothing-disc");
 
-    // Active progress arc
-    this.progressArc = document.createElementNS(SVG_NS, "path");
-    this.progressArc.setAttribute("d", fullArcPath);
-    this.progressArc.setAttribute("class", "dial-progress");
-    this.arcLength = (2 * Math.PI * ARC_RADIUS * SWEEP_DEG) / 360;
-    this.progressArc.style.strokeDasharray = `${this.arcLength} ${this.arcLength}`;
+    const nothingGridOverlay = document.createElementNS(SVG_NS, "circle");
+    nothingGridOverlay.setAttribute("cx", String(DIAL_CX));
+    nothingGridOverlay.setAttribute("cy", String(DIAL_CY));
+    nothingGridOverlay.setAttribute("r", "74");
+    nothingGridOverlay.setAttribute("fill", "url(#z407-nothing-dot-grid)");
 
-    // Tactile center puck inside SVG (flat matte circle)
-    const puck = document.createElementNS(SVG_NS, "circle");
-    puck.setAttribute("cx", String(DIAL_CX));
-    puck.setAttribute("cy", String(DIAL_CY));
-    puck.setAttribute("r", "70");
-    puck.setAttribute("class", "dial-puck");
+    nothingFace.append(nothingOuterRing, nothingDots, nothingDisc, nothingGridOverlay);
 
-    // Thumb indicator dot riding along the active arc
-    this.thumbDot = document.createElementNS(SVG_NS, "circle");
-    this.thumbDot.setAttribute("r", "7");
-    this.thumbDot.setAttribute("class", "dial-thumb");
+    // --- Face B: Logitech Z407 puck (matte graphite #16181D + machined inner ring + 36 knurled hash ticks) ---
+    const logiFace = document.createElementNS(SVG_NS, "g");
+    logiFace.setAttribute("class", "dial-face-logitech");
 
-    svg.append(ticksGroup, trackArc, this.progressArc, puck, this.thumbDot);
+    const logiTicks = document.createElementNS(SVG_NS, "g");
+    const logiTickCount = 36;
+    for (let i = 0; i < logiTickCount; i++) {
+      const angle = (i / logiTickCount) * 360;
+      const isMajor = i % 9 === 0;
+      const p1 = polarToCartesian(DIAL_CX, DIAL_CY, isMajor ? 102 : 105, angle);
+      const p2 = polarToCartesian(DIAL_CX, DIAL_CY, 113, angle);
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", p1.x.toFixed(2));
+      tick.setAttribute("y1", p1.y.toFixed(2));
+      tick.setAttribute("x2", p2.x.toFixed(2));
+      tick.setAttribute("y2", p2.y.toFixed(2));
+      tick.setAttribute("class", isMajor ? "logi-hash-tick is-major" : "logi-hash-tick");
+      logiTicks.append(tick);
+    }
 
-    // Center numeric readout overlay
+    const logiBaseTrack = document.createElementNS(SVG_NS, "circle");
+    logiBaseTrack.setAttribute("cx", String(DIAL_CX));
+    logiBaseTrack.setAttribute("cy", String(DIAL_CY));
+    logiBaseTrack.setAttribute("r", "94");
+    logiBaseTrack.setAttribute("class", "logi-base-track");
+
+    const logiPuck = document.createElementNS(SVG_NS, "circle");
+    logiPuck.setAttribute("cx", String(DIAL_CX));
+    logiPuck.setAttribute("cy", String(DIAL_CY));
+    logiPuck.setAttribute("r", "78");
+    logiPuck.setAttribute("class", "logi-puck");
+
+    const logiMachinedRing = document.createElementNS(SVG_NS, "circle");
+    logiMachinedRing.setAttribute("cx", String(DIAL_CX));
+    logiMachinedRing.setAttribute("cy", String(DIAL_CY));
+    logiMachinedRing.setAttribute("r", "64");
+    logiMachinedRing.setAttribute("class", "logi-machined-ring");
+
+    logiFace.append(logiTicks, logiBaseTrack, logiPuck, logiMachinedRing);
+
+    // Directional pulse arc paths (shared, styled per theme)
+    this.pulseDownArc = document.createElementNS(SVG_NS, "path");
+    this.pulseDownArc.setAttribute("d", describeArc(DIAL_CX, DIAL_CY, 94, -132, -8));
+    this.pulseDownArc.setAttribute("class", "dial-pulse-arc dial-pulse-down");
+
+    this.pulseUpArc = document.createElementNS(SVG_NS, "path");
+    this.pulseUpArc.setAttribute("d", describeArc(DIAL_CX, DIAL_CY, 94, 8, 132));
+    this.pulseUpArc.setAttribute("class", "dial-pulse-arc dial-pulse-up");
+
+    // Endless rotary marker dot that tracks physical rotation steps
+    this.rotorGroup = document.createElementNS(SVG_NS, "g");
+    this.rotorGroup.setAttribute("class", "dial-rotor");
+    const rotorDot = document.createElementNS(SVG_NS, "circle");
+    rotorDot.setAttribute("cx", String(DIAL_CX));
+    rotorDot.setAttribute("cy", "49");
+    rotorDot.setAttribute("r", "3.2");
+    rotorDot.setAttribute("class", "dial-rotor-dot");
+    this.rotorGroup.append(rotorDot);
+
+    svg.append(
+      defs,
+      nothingFace,
+      logiFace,
+      this.pulseDownArc,
+      this.pulseUpArc,
+      this.rotorGroup
+    );
+
+    // Honest Center Readout
     const readout = document.createElement("div");
     readout.className = "dial-readout";
 
-    this.valueEl = document.createElement("span");
-    this.valueEl.className = "dial-value";
+    const restingWrap = document.createElement("div");
+    restingWrap.className = "dial-resting";
 
-    this.labelEl = document.createElement("span");
-    this.labelEl.className = "dial-mode-label";
+    this.restingLabelNothing = document.createElement("span");
+    this.restingLabelNothing.className = "dial-mode-label label-nothing";
+    this.restingLabelLogi = document.createElement("span");
+    this.restingLabelLogi.className = "dial-mode-label label-logi";
 
-    readout.append(this.valueEl, this.labelEl);
+    this.restingCue = document.createElement("span");
+    this.restingCue.className = "dial-cue";
+    this.restingCue.textContent = "ROTATE OR STEP";
+
+    restingWrap.append(
+      this.restingLabelNothing,
+      this.restingLabelLogi,
+      this.restingCue
+    );
+
+    this.burstEl = document.createElement("span");
+    this.burstEl.className = "dial-burst";
+    this.burstEl.setAttribute("aria-live", "polite");
+
+    readout.append(restingWrap, this.burstEl);
     this.surface.append(svg, readout);
-
-    const upBtn = document.createElement("button");
-    upBtn.type = "button";
-    upBtn.className = "step-btn";
-    upBtn.setAttribute("aria-label", "Increase");
-    upBtn.append(icons.plus(20));
-    upBtn.addEventListener("click", () => this.nudge("up"));
 
     stage.append(downBtn, this.surface, upBtn);
     this.element.append(modeSwitch, stage);
 
     this.bindEvents();
-    this.render();
+    this.renderMode();
+  }
+
+  private createStepButton(
+    dir: "up" | "down",
+    label: string,
+    iconSvg: SVGSVGElement
+  ): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "step-btn";
+    btn.setAttribute("aria-label", label);
+    btn.append(iconSvg);
+
+    let holdDelayTimer: number | undefined;
+    let holdRepeatTimer: number | undefined;
+    let activePointerId: number | null = null;
+
+    const stopHold = () => {
+      window.clearTimeout(holdDelayTimer);
+      window.clearInterval(holdRepeatTimer);
+      holdDelayTimer = undefined;
+      holdRepeatTimer = undefined;
+      activePointerId = null;
+      btn.classList.remove("is-pressed");
+    };
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+      stopHold();
+      activePointerId = e.pointerId;
+      btn.classList.add("is-pressed");
+      vibrateLight();
+      this.emitStep(dir);
+
+      holdDelayTimer = window.setTimeout(() => {
+        if (activePointerId === null) return;
+        holdRepeatTimer = window.setInterval(() => {
+          this.emitStep(dir);
+        }, HOLD_INTERVAL_MS);
+      }, HOLD_DELAY_MS);
+    });
+
+    btn.addEventListener("pointerup", stopHold);
+    btn.addEventListener("pointercancel", stopHold);
+    btn.addEventListener("pointerleave", stopHold);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // Keyboard activation (Enter / Space) without double-firing on pointer click
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (!e.repeat) {
+          vibrateLight();
+          this.emitStep(dir);
+        }
+      }
+    });
+
+    return btn;
   }
 
   getMode(): DialMode {
     return this.mode;
   }
 
-  getLevel(mode: DialMode = this.mode): number {
-    return this.levels[mode];
+  setMode(mode: DialMode): void {
+    if (this.mode === mode) return;
+    this.mode = mode;
+    this.resetBurst();
+    this.renderMode();
+    this.options.onModeChange(mode);
   }
 
-  setMode(mode: DialMode): void {
-    this.mode = mode;
-    const isBass = mode === "bass";
+  triggerPulse(_mode: DialMode, dir: "up" | "down"): void {
+    if (dir === "up") {
+      this.pulseUpArc.classList.add("is-active");
+      window.clearTimeout(this.pulseUpTimer);
+      this.pulseUpTimer = window.setTimeout(() => {
+        this.pulseUpArc.classList.remove("is-active");
+      }, PULSE_DURATION_MS);
+    } else {
+      this.pulseDownArc.classList.add("is-active");
+      window.clearTimeout(this.pulseDownTimer);
+      this.pulseDownTimer = window.setTimeout(() => {
+        this.pulseDownArc.classList.remove("is-active");
+      }, PULSE_DURATION_MS);
+    }
+  }
+
+  private emitStep(dir: "up" | "down"): void {
+    this.rotorAngle += dir === "up" ? DEG_PER_STEP : -DEG_PER_STEP;
+    this.rotorGroup.style.transform = `rotate(${this.rotorAngle}deg)`;
+
+    this.burstCount += dir === "up" ? 1 : -1;
+    const text =
+      this.burstCount > 0 ? `+${this.burstCount}` : String(this.burstCount);
+    this.burstEl.textContent = text;
+    this.surface.classList.add("is-stepping");
+
+    // Re-trigger micro pop animation cleanly
+    this.burstEl.classList.remove("pop");
+    void this.burstEl.offsetWidth;
+    this.burstEl.classList.add("pop");
+
+    this.triggerPulse(this.mode, dir);
+
+    window.clearTimeout(this.burstTimer);
+    this.burstTimer = window.setTimeout(() => {
+      this.resetBurst();
+    }, BURST_RESET_MS);
+
+    this.options.onStep(this.mode, dir);
+  }
+
+  private resetBurst(): void {
+    window.clearTimeout(this.burstTimer);
+    this.burstTimer = undefined;
+    this.burstCount = 0;
+    this.surface.classList.remove("is-stepping");
+    this.burstEl.classList.remove("pop");
+  }
+
+  private renderMode(): void {
+    const isBass = this.mode === "bass";
     this.element.classList.toggle("mode-bass", isBass);
     this.volBtn.classList.toggle("active", !isBass);
     this.volBtn.setAttribute("aria-selected", String(!isBass));
     this.bassBtn.classList.toggle("active", isBass);
     this.bassBtn.setAttribute("aria-selected", String(isBass));
-    this.render();
-    this.options.onModeChange(mode);
-  }
 
-  private setLevelFromUser(nextLevel: number): void {
-    const mode = this.mode;
-    const clamped = clamp(Math.round(nextLevel), MIN_LEVEL, MAX_LEVEL);
-    if (clamped === this.levels[mode]) return;
-
-    this.levels[mode] = clamped;
-    saveLevel(mode, clamped);
-    this.render();
-
-    const targetStep = Math.round(clamped / STEP_SIZE);
-    this.enqueueToTarget(mode, targetStep);
-  }
-
-  private nudge(direction: "up" | "down"): void {
-    const mode = this.mode;
-    const delta = direction === "up" ? STEP_SIZE : -STEP_SIZE;
-    const next = clamp(this.levels[mode] + delta, MIN_LEVEL, MAX_LEVEL);
-    this.levels[mode] = next;
-    this.sentStep[mode] = Math.round(next / STEP_SIZE);
-    saveLevel(mode, next);
-    this.render();
-
-    // Always emit 1 relative step so users can re-sync at 0 or 100
-    this.enqueueStep(mode, direction);
-  }
-
-  private enqueueToTarget(mode: DialMode, targetStep: number): void {
-    // Drop existing queued steps for this mode and compute fresh net delta
-    const currentEffective = this.sentStep[mode] + this.queuedDelta(mode);
-    const diff = targetStep - currentEffective;
-    if (diff === 0) return;
-
-    // Replace queued steps for this mode with the shortest path from sentStep to targetStep
-    for (let i = this.pendingQueue.length - 1; i >= 0; i--) {
-      if (this.pendingQueue[i].mode === mode) {
-        this.pendingQueue.splice(i, 1);
-      }
-    }
-    const netDiff = targetStep - this.sentStep[mode];
-    const dir: "up" | "down" = netDiff > 0 ? "up" : "down";
-    const count = Math.abs(netDiff);
-    for (let i = 0; i < count; i++) {
-      this.pendingQueue.push({ mode, dir });
-    }
-    this.startDrain();
-  }
-
-  private queuedDelta(mode: DialMode): number {
-    let delta = 0;
-    for (const item of this.pendingQueue) {
-      if (item.mode === mode) {
-        delta += item.dir === "up" ? 1 : -1;
-      }
-    }
-    return delta;
-  }
-
-  private enqueueStep(mode: DialMode, dir: "up" | "down"): void {
-    this.pendingQueue.push({ mode, dir });
-    this.startDrain();
-  }
-
-  private startDrain(): void {
-    if (this.drainTimer !== undefined) return;
-    const stepNext = () => {
-      const next = this.pendingQueue.shift();
-      if (!next) {
-        this.drainTimer = undefined;
-        return;
-      }
-      this.sentStep[next.mode] = clamp(
-        this.sentStep[next.mode] + (next.dir === "up" ? 1 : -1),
-        0,
-        Math.round(MAX_LEVEL / STEP_SIZE)
-      );
-      this.options.onStep(next.mode, next.dir);
-      if (this.pendingQueue.length > 0) {
-        this.drainTimer = window.setTimeout(stepNext, MIN_STEP_INTERVAL_MS);
-      } else {
-        this.drainTimer = undefined;
-      }
-    };
-    stepNext();
-  }
-
-  private levelFromPointer(e: PointerEvent): number {
-    const rect = this.surface.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const dx = e.clientX - cx;
-    const dy = e.clientY - cy;
-
-    // 0° is straight up, -180..+180
-    let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
-    const current = this.levels[this.mode];
-
-    // Guard bottom gap so dragging past max/min never wraps across 100 <-> 0
-    if (deg < START_DEG && current > 75) {
-      deg = END_DEG;
-    } else if (deg > END_DEG && current < 25) {
-      deg = START_DEG;
-    } else {
-      deg = clamp(deg, START_DEG, END_DEG);
-    }
-
-    const ratio = (deg - START_DEG) / SWEEP_DEG;
-    return ratio * (MAX_LEVEL - MIN_LEVEL) + MIN_LEVEL;
-  }
-
-  private render(): void {
-    const mode = this.mode;
-    const level = this.levels[mode];
-    const ratio = (level - MIN_LEVEL) / (MAX_LEVEL - MIN_LEVEL);
-    const angle = START_DEG + ratio * SWEEP_DEG;
-
-    const dashOffset = this.arcLength * (1 - ratio);
-    this.progressArc.style.strokeDashoffset = String(dashOffset);
-
-    const thumb = polarToCartesian(DIAL_CX, DIAL_CY, ARC_RADIUS, angle);
-    this.thumbDot.setAttribute("cx", thumb.x.toFixed(2));
-    this.thumbDot.setAttribute("cy", thumb.y.toFixed(2));
-
-    const activeTickCount = Math.round(ratio * (TOTAL_TICKS - 1));
-    this.tickLines.forEach((line, idx) => {
-      line.classList.toggle("is-active", ratio > 0 && idx <= activeTickCount);
-    });
-
-    this.valueEl.textContent = String(level);
-    this.labelEl.textContent = mode === "bass" ? "BASS" : "VOLUME";
+    this.restingLabelNothing.textContent = isBass ? "BASS" : "VOL";
+    this.restingLabelLogi.textContent = isBass ? "BASS" : "VOLUME";
 
     this.surface.setAttribute(
       "aria-label",
-      mode === "bass" ? "Bass level" : "Volume level"
+      isBass
+        ? "Bass rotary dial. Rotate, scroll, or use arrow keys to adjust."
+        : "Volume rotary dial. Rotate, scroll, or use arrow keys to adjust."
     );
-    this.surface.setAttribute("aria-valuenow", String(level));
-    this.surface.setAttribute("aria-valuetext", `${level}%`);
+  }
+
+  private angleFromPointer(e: PointerEvent): number {
+    const rect = this.surface.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
   }
 
   private bindEvents(): void {
     this.surface.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       this.dragging = true;
+      this.accumAngle = 0;
+      this.lastPointerAngle = this.angleFromPointer(e);
       this.surface.classList.add("dragging");
       this.surface.setPointerCapture(e.pointerId);
-      this.setLevelFromUser(this.levelFromPointer(e));
     });
 
     this.surface.addEventListener("pointermove", (e) => {
-      if (!this.dragging) return;
-      this.setLevelFromUser(this.levelFromPointer(e));
+      if (!this.dragging || this.lastPointerAngle === null) return;
+      const nextAngle = this.angleFromPointer(e);
+      let delta = nextAngle - this.lastPointerAngle;
+      // Normalize wrap-around across -180..+180
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+
+      this.lastPointerAngle = nextAngle;
+      this.accumAngle += delta;
+
+      while (this.accumAngle >= DEG_PER_STEP) {
+        this.accumAngle -= DEG_PER_STEP;
+        this.emitStep("up");
+      }
+      while (this.accumAngle <= -DEG_PER_STEP) {
+        this.accumAngle += DEG_PER_STEP;
+        this.emitStep("down");
+      }
     });
 
     const endDrag = () => {
       this.dragging = false;
+      this.lastPointerAngle = null;
+      this.accumAngle = 0;
       this.surface.classList.remove("dragging");
     };
     this.surface.addEventListener("pointerup", endDrag);
@@ -407,41 +482,24 @@ export class BoundedDial {
       (e) => {
         e.preventDefault();
         const now = performance.now();
-        if (now - this.lastWheelAt < MIN_STEP_INTERVAL_MS) return;
+        if (now - this.lastWheelAt < WHEEL_THROTTLE_MS) return;
         this.lastWheelAt = now;
-        this.nudge(e.deltaY < 0 ? "up" : "down");
+        this.emitStep(e.deltaY < 0 ? "up" : "down");
       },
       { passive: false }
     );
 
     this.surface.addEventListener("keydown", (e) => {
-      const current = this.levels[this.mode];
       switch (e.key) {
         case "ArrowUp":
         case "ArrowRight":
           e.preventDefault();
-          this.nudge("up");
+          this.emitStep("up");
           break;
         case "ArrowDown":
         case "ArrowLeft":
           e.preventDefault();
-          this.nudge("down");
-          break;
-        case "PageUp":
-          e.preventDefault();
-          this.setLevelFromUser(current + STEP_SIZE * 3);
-          break;
-        case "PageDown":
-          e.preventDefault();
-          this.setLevelFromUser(current - STEP_SIZE * 3);
-          break;
-        case "Home":
-          e.preventDefault();
-          this.setLevelFromUser(MIN_LEVEL);
-          break;
-        case "End":
-          e.preventDefault();
-          this.setLevelFromUser(MAX_LEVEL);
+          this.emitStep("down");
           break;
       }
     });

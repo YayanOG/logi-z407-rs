@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use tauri_plugin_blec::models::{BleDevice, WriteType};
@@ -15,14 +17,16 @@ const MAX_CONNECT_ATTEMPTS: usize = 4;
 const RETRY_BACKOFF_MS: [u64; 3] = [400, 800, 1500];
 
 pub struct AndroidBleBackend {
-    connected_info: Mutex<Option<BleDeviceInfo>>,
+    connected_info: Arc<Mutex<Option<BleDeviceInfo>>>,
+    conn_gen: Arc<AtomicU64>,
     write_gate: Mutex<()>,
 }
 
 impl AndroidBleBackend {
     pub fn new() -> Self {
         Self {
-            connected_info: Mutex::new(None),
+            connected_info: Arc::new(Mutex::new(None)),
+            conn_gen: Arc::new(AtomicU64::new(0)),
             write_gate: Mutex::new(()),
         }
     }
@@ -97,6 +101,7 @@ impl AndroidBleBackend {
         let mut connected = false;
         let mut last_err = String::new();
         for attempt in 1..=MAX_CONNECT_ATTEMPTS {
+            let my_gen = self.conn_gen.fetch_add(1, Ordering::SeqCst) + 1;
             controller
                 .set_state(ConnectionState::Connecting, Some(info.clone()))
                 .await;
@@ -107,9 +112,33 @@ impl AndroidBleBackend {
                 ))
                 .await;
 
+            let gen_ref = self.conn_gen.clone();
+            let info_ref = self.connected_info.clone();
+            let ctrl_ref = controller.clone();
+            let on_disconnect = OnDisconnectHandler::from_sync(move || {
+                if gen_ref.load(Ordering::SeqCst) != my_gen {
+                    return;
+                }
+                let info_ref = info_ref.clone();
+                let ctrl_ref = ctrl_ref.clone();
+                let gen_ref = gen_ref.clone();
+                tauri::async_runtime::spawn(async move {
+                    if gen_ref.load(Ordering::SeqCst) != my_gen {
+                        return;
+                    }
+                    let was_connected = {
+                        let mut guard = info_ref.lock().await;
+                        guard.take().is_some()
+                    };
+                    if was_connected {
+                        ctrl_ref.on_unexpected_disconnect().await;
+                    }
+                });
+            });
+
             match timeout(
                 Duration::from_secs(10),
-                handler.connect(device_id, OnDisconnectHandler::None, true),
+                handler.connect(device_id, on_disconnect, true),
             )
             .await
             {
@@ -252,6 +281,7 @@ impl AndroidBleBackend {
     }
 
     pub async fn disconnect(&self) {
+        self.conn_gen.fetch_add(1, Ordering::SeqCst);
         if let Ok(handler) = tauri_plugin_blec::get_handler() {
             let _ = timeout(Duration::from_secs(3), handler.disconnect()).await;
         }

@@ -35,8 +35,12 @@ export interface BleDeviceInfo {
 export interface StatusSnapshot {
   state: ConnectionState;
   connected_device: BleDeviceInfo | null;
+  last_device: BleDeviceInfo | null;
   active_mode: string;
   last_input: string | null;
+  auto_release: boolean;
+  auto_release_secs: number;
+  slot_released: boolean;
 }
 
 export interface DiagnosticFrame {

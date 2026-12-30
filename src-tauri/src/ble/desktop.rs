@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use btleplug::api::{Central, Characteristic, Manager as _, Peripheral as _, ScanFilter, WriteType};
@@ -23,7 +25,8 @@ struct ActiveConnection {
 pub struct DesktopBleBackend {
     adapter: Mutex<Option<Adapter>>,
     discovered: Mutex<HashMap<String, Peripheral>>,
-    active: Mutex<Option<ActiveConnection>>,
+    active: Arc<Mutex<Option<ActiveConnection>>>,
+    conn_gen: Arc<AtomicU64>,
     /// Serializes writes without holding `active` lock across slow I/O.
     write_gate: Mutex<()>,
 }
@@ -33,7 +36,8 @@ impl DesktopBleBackend {
         Self {
             adapter: Mutex::new(None),
             discovered: Mutex::new(HashMap::new()),
-            active: Mutex::new(None),
+            active: Arc::new(Mutex::new(None)),
+            conn_gen: Arc::new(AtomicU64::new(0)),
             write_gate: Mutex::new(()),
         }
     }
@@ -170,6 +174,10 @@ impl DesktopBleBackend {
             .await
             .map_err(|e| format!("failed to open notification stream: {e}"))?;
 
+        let my_gen = self.conn_gen.fetch_add(1, Ordering::SeqCst) + 1;
+        let conn_gen = self.conn_gen.clone();
+        let active_ref = self.active.clone();
+
         let (hs_tx, mut hs_rx) = mpsc::unbounded_channel::<Vec<u8>>();
         let ctrl_for_rx = controller.clone();
         tokio::spawn(async move {
@@ -177,6 +185,15 @@ impl DesktopBleBackend {
                 if item.uuid == RESPONSE_CHAR_UUID {
                     ctrl_for_rx.record_rx(&item.value).await;
                     let _ = hs_tx.send(item.value);
+                }
+            }
+            if conn_gen.load(Ordering::SeqCst) == my_gen {
+                let was_active = {
+                    let mut guard = active_ref.lock().await;
+                    guard.take().is_some()
+                };
+                if was_active {
+                    ctrl_for_rx.on_unexpected_disconnect().await;
                 }
             }
         });
@@ -263,6 +280,7 @@ impl DesktopBleBackend {
     }
 
     pub async fn disconnect(&self) {
+        self.conn_gen.fetch_add(1, Ordering::SeqCst);
         let conn = {
             let mut active = self.active.lock().await;
             active.take()

@@ -18,6 +18,12 @@ fn toggle_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_visible().unwrap_or(false) {
             let _ = window.hide();
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let ctrl = handle.state::<Z407Controller>();
+                ctrl.release_if_auto_enabled("Released BLE slot (minimized to tray)")
+                    .await;
+            });
         } else {
             let _ = window.show();
             let _ = window.set_focus();
@@ -27,6 +33,7 @@ fn toggle_main_window(app: &AppHandle) {
 
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let toggle = MenuItem::with_id(app, "toggle", "Show / Hide Window", true, None::<&str>)?;
+    let release_slot = MenuItem::with_id(app, "release_slot", "Release BLE Slot", true, None::<&str>)?;
     let vol_up = MenuItem::with_id(app, "vol_up", "Volume +", true, None::<&str>)?;
     let vol_down = MenuItem::with_id(app, "vol_down", "Volume -", true, None::<&str>)?;
     let bass_up = MenuItem::with_id(app, "bass_up", "Bass +", true, None::<&str>)?;
@@ -43,8 +50,19 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &toggle, &sep1, &vol_up, &vol_down, &bass_up, &bass_down, &sep2, &in_bt, &in_aux,
-            &in_usb, &sep3, &quit,
+            &toggle,
+            &release_slot,
+            &sep1,
+            &vol_up,
+            &vol_down,
+            &bass_up,
+            &bass_down,
+            &sep2,
+            &in_bt,
+            &in_aux,
+            &in_usb,
+            &sep3,
+            &quit,
         ],
     )?;
 
@@ -53,6 +71,13 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("Logi Z407 Control")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "toggle" => toggle_main_window(app),
+            "release_slot" => {
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let ctrl = handle.state::<Z407Controller>();
+                    let _ = ctrl.release_slot("Released BLE slot (tray menu)").await;
+                });
+            }
             "vol_up" => spawn_command(app, Z407Command::VolumeUp),
             "vol_down" => spawn_command(app, Z407Command::VolumeDown),
             "bass_up" => spawn_command(app, Z407Command::BassUp),

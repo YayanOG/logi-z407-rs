@@ -1980,7 +1980,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "logi-z407-rs"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "btleplug 0.11.8",
  "futures",
@@ -4690,7 +4690,7 @@ dependencies = [
 
 [[package]]
 name = "z407-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.27",
@@ -4699,7 +4699,7 @@ dependencies = [
 
 [[package]]
 name = "z407-probe"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "btleplug 0.11.8",
  "futures",

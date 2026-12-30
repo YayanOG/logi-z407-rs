@@ -18,14 +18,14 @@ export class DiagnosticConsole {
   private filter: "all" | "tx" | "rx" | "system" = "all";
 
   constructor(options: ConsoleOptions) {
-    this.element = document.createElement("section");
-    this.element.className = "drawer-section console-panel";
+    this.element = document.createElement("div");
+    this.element.className = "console-panel";
     this.element.setAttribute("aria-label", "Diagnostic hex console");
 
     const header = document.createElement("div");
     header.className = "console-header";
 
-    const title = document.createElement("h2");
+    const title = document.createElement("span");
     title.className = "drawer-label";
     title.textContent = "TX / RX Console";
 

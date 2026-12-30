@@ -1,17 +1,19 @@
 import "./styles.css";
 import { api } from "./api";
 import { DiagnosticConsole } from "./components/console";
-import { BoundedDial } from "./components/dial";
+import { TactileDial } from "./components/dial";
 import { icons } from "./icons";
 import type {
   AudioInput,
   BleDeviceInfo,
   ConnectionState,
+  StatusSnapshot,
   Z407Command,
 } from "./types";
 
 type ThemeMode = "logitech" | "nothing";
 const THEME_STORAGE_KEY = "z407.theme";
+const AUTO_RELEASE_STORAGE_KEY = "z407.autoRelease";
 
 function loadTheme(): ThemeMode {
   try {
@@ -30,17 +32,39 @@ function saveTheme(theme: ThemeMode): void {
   }
 }
 
+function loadAutoReleasePref(): boolean | null {
+  try {
+    const raw = window.localStorage.getItem(AUTO_RELEASE_STORAGE_KEY);
+    if (raw === null) return null;
+    return raw === "true";
+  } catch {
+    return null;
+  }
+}
+
+function saveAutoReleasePref(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(AUTO_RELEASE_STORAGE_KEY, String(enabled));
+  } catch {
+    // Ignore restricted storage
+  }
+}
+
 let currentTheme: ThemeMode = loadTheme();
 document.documentElement.dataset.theme = currentTheme;
 
 const root = document.querySelector<HTMLDivElement>("#app")!;
 
-// Toast notification
+// Dedicated slim top toast lane (never covers playback or input controls)
 let toastTimer: number | undefined;
+const toastLane = document.createElement("div");
+toastLane.className = "toast-lane";
+
 const toast = document.createElement("div");
 toast.className = "toast";
 toast.setAttribute("role", "status");
 toast.setAttribute("aria-live", "polite");
+toastLane.append(toast);
 
 function showToast(msg: string): void {
   toast.textContent = msg;
@@ -58,8 +82,9 @@ async function runCommand(cmd: Z407Command, okLabel?: string): Promise<void> {
   }
 }
 
-// Connection state tracking
+// Connection & status tracking
 let latestConnState: ConnectionState = { state: "disconnected" };
+let slotReleased = false;
 
 // Row 1: Minimal Clean Header
 const header = document.createElement("header");
@@ -75,7 +100,7 @@ headerActions.className = "header-actions";
 const statusPill = document.createElement("button");
 statusPill.type = "button";
 statusPill.className = "status-pill";
-statusPill.setAttribute("aria-label", "Connect or disconnect speaker");
+statusPill.setAttribute("aria-label", "Connect or release speaker slot");
 const statusDot = document.createElement("span");
 statusDot.className = "status-dot";
 const statusLabel = document.createElement("span");
@@ -93,14 +118,14 @@ settingsBtn.className = "icon-btn";
 settingsBtn.setAttribute("aria-label", "Settings and diagnostics");
 settingsBtn.setAttribute("aria-expanded", "false");
 settingsBtn.setAttribute("aria-controls", "settings-drawer");
-settingsBtn.append(icons.settings(20));
+settingsBtn.append(icons.settings(19));
 
 headerActions.append(statusPill, themeToggleBtn, settingsBtn);
 header.append(wordmark, headerActions);
 
 // Theme sync helpers (header toggle + drawer segmented control)
-const themeLogiBtn = document.createElement("button");
 const themeNothingBtn = document.createElement("button");
+const themeLogiBtn = document.createElement("button");
 
 function applyTheme(theme: ThemeMode): void {
   currentTheme = theme;
@@ -112,10 +137,10 @@ function applyTheme(theme: ThemeMode): void {
     theme === "nothing" ? "Switch to Logitech theme" : "Switch to Nothing theme";
 
   const isNothing = theme === "nothing";
-  themeLogiBtn.classList.toggle("active", !isNothing);
-  themeLogiBtn.setAttribute("aria-pressed", String(!isNothing));
   themeNothingBtn.classList.toggle("active", isNothing);
   themeNothingBtn.setAttribute("aria-pressed", String(isNothing));
+  themeLogiBtn.classList.toggle("active", !isNothing);
+  themeLogiBtn.setAttribute("aria-pressed", String(!isNothing));
 }
 
 themeToggleBtn.addEventListener("click", () => {
@@ -124,8 +149,13 @@ themeToggleBtn.addEventListener("click", () => {
 
 statusPill.addEventListener("click", async () => {
   if (latestConnState.state === "ready") {
-    await api.disconnectDevice();
-    showToast("Disconnected");
+    try {
+      const snap = await api.releaseSlotNow();
+      applyStatusSnapshot(snap);
+      showToast("Slot released");
+    } catch (err) {
+      showToast(String(err));
+    }
     return;
   }
   if (
@@ -133,7 +163,8 @@ statusPill.addEventListener("click", async () => {
     latestConnState.state === "error"
   ) {
     try {
-      await api.autoConnect();
+      const snap = await api.autoConnect();
+      applyStatusSnapshot(snap);
       deviceList.replaceChildren();
       showToast("Connected");
     } catch (err) {
@@ -142,8 +173,8 @@ statusPill.addEventListener("click", async () => {
   }
 });
 
-// Row 2: Bounded 0-100 Dial
-const dial = new BoundedDial({
+// Row 3: Honest Tactile Rotary Dial
+const dial = new TactileDial({
   onStep: (mode, dir) => {
     const cmd: Z407Command =
       mode === "volume"
@@ -154,7 +185,7 @@ const dial = new BoundedDial({
   onModeChange: () => {},
 });
 
-// Row 3: Icon-first Playback Controls
+// Row 4: Icon-first Playback Controls
 const transportRow = document.createElement("section");
 transportRow.className = "transport-row";
 transportRow.setAttribute("aria-label", "Playback controls");
@@ -163,26 +194,30 @@ const prevBtn = document.createElement("button");
 prevBtn.type = "button";
 prevBtn.className = "transport-btn";
 prevBtn.setAttribute("aria-label", "Previous track");
-prevBtn.append(icons.prev(22));
-prevBtn.addEventListener("click", () => void runCommand({ type: "previous_track" }));
+prevBtn.append(icons.prev(21));
+prevBtn.addEventListener("click", () =>
+  void runCommand({ type: "previous_track" })
+);
 
 const playPauseBtn = document.createElement("button");
 playPauseBtn.type = "button";
 playPauseBtn.className = "transport-btn transport-primary";
 playPauseBtn.setAttribute("aria-label", "Play or pause");
 playPauseBtn.append(icons.playPause(24));
-playPauseBtn.addEventListener("click", () => void runCommand({ type: "play_pause" }));
+playPauseBtn.addEventListener("click", () =>
+  void runCommand({ type: "play_pause" })
+);
 
 const nextBtn = document.createElement("button");
 nextBtn.type = "button";
 nextBtn.className = "transport-btn";
 nextBtn.setAttribute("aria-label", "Next track");
-nextBtn.append(icons.next(22));
+nextBtn.append(icons.next(21));
 nextBtn.addEventListener("click", () => void runCommand({ type: "next_track" }));
 
 transportRow.append(prevBtn, playPauseBtn, nextBtn);
 
-// Row 4: Audio Input Switcher
+// Row 5: Audio Input Switcher
 const inputSwitcher = document.createElement("section");
 inputSwitcher.className = "input-switcher";
 inputSwitcher.setAttribute("aria-label", "Audio input");
@@ -202,9 +237,24 @@ const inputSpecs: {
   cmdType: "input_bluetooth" | "input_aux" | "input_usb";
   icon: () => SVGSVGElement;
 }[] = [
-  { key: "bluetooth", label: "BT", cmdType: "input_bluetooth", icon: () => icons.bluetooth(15) },
-  { key: "aux", label: "AUX", cmdType: "input_aux", icon: () => icons.aux(15) },
-  { key: "usb", label: "USB", cmdType: "input_usb", icon: () => icons.usb(15) },
+  {
+    key: "bluetooth",
+    label: "BT",
+    cmdType: "input_bluetooth",
+    icon: () => icons.bluetooth(15),
+  },
+  {
+    key: "aux",
+    label: "AUX",
+    cmdType: "input_aux",
+    icon: () => icons.aux(15),
+  },
+  {
+    key: "usb",
+    label: "USB",
+    cmdType: "input_usb",
+    icon: () => icons.usb(15),
+  },
 ];
 
 for (const spec of inputSpecs) {
@@ -212,19 +262,27 @@ for (const spec of inputSpecs) {
   b.type = "button";
   b.className = "input-btn";
   b.setAttribute("aria-pressed", "false");
-  b.setAttribute("aria-label", spec.key === "bluetooth" ? "Bluetooth input" : `${spec.label} input`);
+  b.setAttribute(
+    "aria-label",
+    spec.key === "bluetooth" ? "Bluetooth input" : `${spec.label} input`
+  );
   const span = document.createElement("span");
   span.textContent = spec.label;
   b.append(spec.icon(), span);
   b.addEventListener("click", async () => {
-    await runCommand({ type: spec.cmdType }, `Input: ${spec.key === "bluetooth" ? "Bluetooth" : spec.label}`);
+    await runCommand(
+      { type: spec.cmdType },
+      `Input: ${spec.key === "bluetooth" ? "Bluetooth" : spec.label}`
+    );
     setActiveInput(spec.key);
   });
   inputBtns.set(spec.key, b);
   inputSwitcher.append(b);
 }
 
-// Settings & Diagnostics Slide-Over Drawer (native <dialog>)
+// ==========================================================================
+// Settings Drawer (Native <dialog>, no role="dialog" / aria-modal)
+// ==========================================================================
 const settingsDrawer = document.createElement("dialog");
 settingsDrawer.id = "settings-drawer";
 settingsDrawer.className = "settings-drawer";
@@ -239,18 +297,18 @@ drawerHeader.className = "drawer-header";
 const drawerTitle = document.createElement("h2");
 drawerTitle.id = "settings-title";
 drawerTitle.className = "drawer-title";
-drawerTitle.textContent = "Settings & Diagnostics";
+drawerTitle.textContent = "Settings";
 
 const closeDrawerBtn = document.createElement("button");
 closeDrawerBtn.type = "button";
 closeDrawerBtn.className = "icon-btn";
 closeDrawerBtn.setAttribute("aria-label", "Close settings");
 closeDrawerBtn.autofocus = true;
-closeDrawerBtn.append(icons.close(20));
+closeDrawerBtn.append(icons.close(18));
 
 drawerHeader.append(drawerTitle, closeDrawerBtn);
 
-// Drawer Section 1: Theme
+// 1. Appearance
 const themeSection = document.createElement("section");
 themeSection.className = "drawer-section";
 const themeLabel = document.createElement("h3");
@@ -259,25 +317,90 @@ themeLabel.textContent = "Appearance";
 const themeSeg = document.createElement("div");
 themeSeg.className = "drawer-segmented";
 
-themeLogiBtn.type = "button";
-themeLogiBtn.className = "drawer-seg-btn";
-themeLogiBtn.textContent = "Logitech";
-themeLogiBtn.addEventListener("click", () => applyTheme("logitech"));
-
 themeNothingBtn.type = "button";
 themeNothingBtn.className = "drawer-seg-btn";
 themeNothingBtn.textContent = "Nothing";
 themeNothingBtn.addEventListener("click", () => applyTheme("nothing"));
 
-themeSeg.append(themeLogiBtn, themeNothingBtn);
+themeLogiBtn.type = "button";
+themeLogiBtn.className = "drawer-seg-btn";
+themeLogiBtn.textContent = "Logitech";
+themeLogiBtn.addEventListener("click", () => applyTheme("logitech"));
+
+themeSeg.append(themeNothingBtn, themeLogiBtn);
 themeSection.append(themeLabel, themeSeg);
 
-// Drawer Section 2: Connection & Scanner
+// 2. Multi-Device Handoff
+const handoffSection = document.createElement("section");
+handoffSection.className = "drawer-section";
+const handoffLabel = document.createElement("h3");
+handoffLabel.className = "drawer-label";
+handoffLabel.textContent = "Multi-Device Handoff";
+
+const switchRow = document.createElement("label");
+switchRow.className = "switch-row";
+
+const switchCopy = document.createElement("div");
+switchCopy.className = "switch-copy";
+const switchTitle = document.createElement("span");
+switchTitle.className = "switch-title";
+switchTitle.textContent = "Auto-Release Multi-Device";
+const switchSubtitle = document.createElement("span");
+switchSubtitle.className = "switch-subtitle";
+switchSubtitle.textContent =
+  "Releases BLE slot after 6s idle or when backgrounded";
+switchCopy.append(switchTitle, switchSubtitle);
+
+const autoReleaseInput = document.createElement("input");
+autoReleaseInput.type = "checkbox";
+autoReleaseInput.className = "switch-input";
+autoReleaseInput.setAttribute("role", "switch");
+autoReleaseInput.checked = loadAutoReleasePref() ?? true;
+
+const switchTrack = document.createElement("span");
+switchTrack.className = "switch-track";
+switchTrack.setAttribute("aria-hidden", "true");
+
+switchRow.append(switchCopy, autoReleaseInput, switchTrack);
+
+const releaseSlotBtn = document.createElement("button");
+releaseSlotBtn.type = "button";
+releaseSlotBtn.className = "btn";
+releaseSlotBtn.textContent = "Release Slot Now";
+releaseSlotBtn.disabled = true;
+
+autoReleaseInput.addEventListener("change", async () => {
+  const enabled = autoReleaseInput.checked;
+  saveAutoReleasePref(enabled);
+  try {
+    const snap = await api.setAutoRelease(enabled);
+    applyStatusSnapshot(snap);
+    showToast(enabled ? "Auto-Release ON" : "Auto-Release OFF");
+  } catch (err) {
+    autoReleaseInput.checked = !enabled;
+    saveAutoReleasePref(!enabled);
+    showToast(String(err));
+  }
+});
+
+releaseSlotBtn.addEventListener("click", async () => {
+  try {
+    const snap = await api.releaseSlotNow();
+    applyStatusSnapshot(snap);
+    showToast("Slot released");
+  } catch (err) {
+    showToast(String(err));
+  }
+});
+
+handoffSection.append(handoffLabel, switchRow, releaseSlotBtn);
+
+// 3. Speaker & Pairing
 const connSection = document.createElement("section");
 connSection.className = "drawer-section";
 const connLabel = document.createElement("h3");
 connLabel.className = "drawer-label";
-connLabel.textContent = "Connection & Scanner";
+connLabel.textContent = "Speaker & Pairing";
 
 const connActions = document.createElement("div");
 connActions.className = "conn-actions";
@@ -292,32 +415,15 @@ scanBtn.type = "button";
 scanBtn.className = "btn";
 scanBtn.textContent = "Scan";
 
-const disconnectBtn = document.createElement("button");
-disconnectBtn.type = "button";
-disconnectBtn.className = "btn";
-disconnectBtn.textContent = "Disconnect";
-
-connActions.append(autoBtn, scanBtn, disconnectBtn);
+connActions.append(autoBtn, scanBtn);
 
 const deviceList = document.createElement("div");
 deviceList.className = "device-list";
 
-connSection.append(connLabel, connActions, deviceList);
-
-// Drawer Section 3: Maintenance
-const maintSection = document.createElement("section");
-maintSection.className = "drawer-section";
-const maintLabel = document.createElement("h3");
-maintLabel.className = "drawer-label";
-maintLabel.textContent = "Speaker Maintenance";
-
-const maintRow = document.createElement("div");
-maintRow.className = "maint-row";
-
 const pairBtn = document.createElement("button");
 pairBtn.type = "button";
 pairBtn.className = "btn";
-pairBtn.textContent = "BT Pairing (0x8200)";
+pairBtn.textContent = "Bluetooth Pairing (0x8200)";
 pairBtn.addEventListener("click", () =>
   void runCommand(
     { type: "bluetooth_pairing" },
@@ -325,15 +431,24 @@ pairBtn.addEventListener("click", () =>
   )
 );
 
+connSection.append(connLabel, connActions, deviceList, pairBtn);
+
+// 4. Collapsed Advanced & Diagnostics accordion (native <details>, closed by default)
+const advancedDetails = document.createElement("details");
+advancedDetails.className = "advanced-accordion";
+
+const advancedSummary = document.createElement("summary");
+advancedSummary.className = "advanced-summary";
+advancedSummary.textContent = "Advanced & Diagnostics";
+
+const advancedBody = document.createElement("div");
+advancedBody.className = "advanced-body";
+
 const resetBtn = document.createElement("button");
 resetBtn.type = "button";
 resetBtn.className = "btn btn-danger";
-resetBtn.textContent = "Factory Reset";
+resetBtn.textContent = "Factory Reset (0x8300)";
 
-maintRow.append(pairBtn, resetBtn);
-maintSection.append(maintLabel, maintRow);
-
-// Drawer Section 4: Diagnostic Console
 const consolePanel = new DiagnosticConsole({
   onSendRaw: async (hex) => {
     try {
@@ -347,17 +462,20 @@ const consolePanel = new DiagnosticConsole({
   },
 });
 
-// Drawer Footer
+advancedBody.append(resetBtn, consolePanel.element);
+advancedDetails.append(advancedSummary, advancedBody);
+
+// Footer
 const drawerFooter = document.createElement("footer");
 drawerFooter.className = "drawer-footer";
-drawerFooter.textContent = "Logi Z407 Control v1.1.0 • MIT License • YayanOG";
+drawerFooter.textContent = "Logi Z407 Control v1.2.0 • MIT License • YayanOG";
 
 drawerSheet.append(
   drawerHeader,
   themeSection,
+  handoffSection,
   connSection,
-  maintSection,
-  consolePanel.element,
+  advancedDetails,
   drawerFooter
 );
 settingsDrawer.append(drawerSheet);
@@ -376,11 +494,28 @@ closeDrawerBtn.addEventListener("click", closeSettingsDrawer);
 settingsDrawer.addEventListener("close", () => {
   settingsBtn.setAttribute("aria-expanded", "false");
 });
-settingsDrawer.addEventListener("click", (e) => {
-  if (!drawerSheet.contains(e.target as Node)) {
-    closeSettingsDrawer();
-  }
-});
+
+// Safe outside pointerdown + pointerup light-dismiss
+function bindDialogLightDismiss(
+  dialog: HTMLDialogElement,
+  isOutside: (target: EventTarget | null) => boolean
+): void {
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (e) => {
+    pressedOutside = isOutside(e.target);
+  });
+  dialog.addEventListener("pointerup", (e) => {
+    if (pressedOutside && isOutside(e.target)) {
+      dialog.close();
+    }
+    pressedOutside = false;
+  });
+}
+
+bindDialogLightDismiss(
+  settingsDrawer,
+  (target) => target === settingsDrawer || (target instanceof Node && !drawerSheet.contains(target))
+);
 
 // Native <dialog> Confirmation Modal for Factory Reset (0x8300)
 const resetDialog = document.createElement("dialog");
@@ -415,21 +550,23 @@ confirmResetBtn.addEventListener("click", async () => {
 dlgActions.append(cancelBtn, confirmResetBtn);
 resetDialog.append(dlgTitle, dlgBody, dlgActions);
 
-resetDialog.addEventListener("click", (e) => {
-  if (e.target === resetDialog) {
-    resetDialog.close();
-  }
-});
-
+bindDialogLightDismiss(resetDialog, (target) => target === resetDialog);
 resetBtn.addEventListener("click", () => resetDialog.showModal());
 
-// Connection rendering
+// Connection & Status rendering
 function renderState(s: ConnectionState): void {
   latestConnState = s;
-  statusPill.classList.remove("is-ready", "is-busy", "is-error");
+  statusPill.classList.remove("is-ready", "is-busy", "is-error", "is-standby");
+  releaseSlotBtn.disabled = s.state !== "ready";
+
   switch (s.state) {
     case "disconnected":
-      statusLabel.textContent = "Offline";
+      if (slotReleased) {
+        statusLabel.textContent = "Standby";
+        statusPill.classList.add("is-standby");
+      } else {
+        statusLabel.textContent = "Offline";
+      }
       break;
     case "scanning":
       statusLabel.textContent = "Scanning";
@@ -446,6 +583,7 @@ function renderState(s: ConnectionState): void {
       statusPill.classList.add("is-busy");
       break;
     case "ready":
+      slotReleased = false;
       statusLabel.textContent = "Connected";
       statusPill.classList.add("is-ready");
       break;
@@ -454,6 +592,23 @@ function renderState(s: ConnectionState): void {
       statusPill.classList.add("is-error");
       showToast(s.detail);
       break;
+  }
+}
+
+function applyStatusSnapshot(status: StatusSnapshot): void {
+  slotReleased = status.slot_released;
+  autoReleaseInput.checked = status.auto_release;
+  const secs = status.auto_release_secs > 0 ? status.auto_release_secs : 6;
+  switchSubtitle.textContent = `Releases BLE slot after ${secs}s idle or when backgrounded`;
+
+  renderState(status.state);
+
+  if (
+    status.last_input === "bluetooth" ||
+    status.last_input === "aux" ||
+    status.last_input === "usb"
+  ) {
+    setActiveInput(status.last_input);
   }
 }
 
@@ -474,7 +629,8 @@ function renderDevices(devices: BleDeviceInfo[]): void {
     btn.append(name, meta);
     btn.addEventListener("click", async () => {
       try {
-        await api.connectDevice(dev.id);
+        const snap = await api.connectDevice(dev.id);
+        applyStatusSnapshot(snap);
         deviceList.replaceChildren();
         showToast("Connected");
       } catch (err) {
@@ -487,7 +643,8 @@ function renderDevices(devices: BleDeviceInfo[]): void {
 
 autoBtn.addEventListener("click", async () => {
   try {
-    await api.autoConnect();
+    const snap = await api.autoConnect();
+    applyStatusSnapshot(snap);
     deviceList.replaceChildren();
     showToast("Connected to Z407");
   } catch (err) {
@@ -507,21 +664,30 @@ scanBtn.addEventListener("click", async () => {
   }
 });
 
-disconnectBtn.addEventListener("click", async () => {
-  await api.disconnectDevice();
-  showToast("Disconnected");
+// Background auto-release hooks (Android / WebView / Desktop)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    void api.notifyBackground();
+  }
+});
+window.addEventListener("pagehide", () => {
+  void api.notifyBackground();
+});
+window.addEventListener("z407-native-pause", () => {
+  void api.notifyBackground();
 });
 
 // Assemble single-screen zero-scroll shell
 const shell = document.createElement("main");
 shell.className = "app-shell";
-shell.append(header, dial.element, transportRow, inputSwitcher);
+shell.append(header, toastLane, dial.element, transportRow, inputSwitcher);
 
-root.append(shell, settingsDrawer, resetDialog, toast);
+root.append(shell, settingsDrawer, resetDialog);
 applyTheme(currentTheme);
 
 async function bootstrap(): Promise<void> {
   await api.onState(renderState);
+  await api.onStatus(applyStatusSnapshot);
   await api.onFrame((frame) => consolePanel.pushFrame(frame));
   await api.onDevices(renderDevices);
 
@@ -529,14 +695,19 @@ async function bootstrap(): Promise<void> {
     api.getStatus(),
     api.getDiagnosticLog(),
   ]);
-  renderState(status.state);
-  if (
-    status.last_input === "bluetooth" ||
-    status.last_input === "aux" ||
-    status.last_input === "usb"
-  ) {
-    setActiveInput(status.last_input);
+
+  const savedAutoRelease = loadAutoReleasePref();
+  if (savedAutoRelease !== null && savedAutoRelease !== status.auto_release) {
+    try {
+      const updated = await api.setAutoRelease(savedAutoRelease);
+      applyStatusSnapshot(updated);
+    } catch {
+      applyStatusSnapshot(status);
+    }
+  } else {
+    applyStatusSnapshot(status);
   }
+
   consolePanel.setFrames(logs);
 }
 
